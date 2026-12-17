@@ -2,7 +2,7 @@ import os
 from datetime import date
 
 from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template,
-                   request, send_from_directory, url_for)
+                   Response, request, url_for)
 
 from .bookings import BookingError, create_booking, create_parcel_from_form
 from .constants import CATEGORIES
@@ -16,7 +16,7 @@ bp = Blueprint("trips", __name__, url_prefix="/trips")
 def _free_kg(trip_id):
     r = query("""SELECT t.capacity_kg - COALESCE(SUM(p.weight_kg), 0) AS free
                  FROM trips t LEFT JOIN bookings b ON b.trip_id = t.id AND b.status IN ('accepted','picked_up','delivered')
-                 LEFT JOIN parcels p ON p.id = b.parcel_id WHERE t.id = ?""", (trip_id,), one=True)
+                 LEFT JOIN parcels p ON p.id = b.parcel_id WHERE t.id = ? GROUP BY t.id, t.capacity_kg""", (trip_id,), one=True)
     return r["free"] if r else 0
 
 
@@ -102,7 +102,11 @@ def ticket(trip_id):
     trip = query("SELECT * FROM trips WHERE id = ?", (trip_id,), one=True)
     if not trip or (trip["user_id"] != g.user["id"] and not g.user["is_admin"]):
         abort(404)
-    resp = send_from_directory(current_app.config["UPLOAD_DIR"], trip["ticket_path"])
+    f = query("SELECT content_type, data FROM uploads WHERE key = ?", (trip["ticket_path"],), one=True)
+    if not f:
+        abort(404)
+    resp = Response(bytes(f["data"]), mimetype=f["content_type"])
+    resp.headers["Content-Disposition"] = 'inline; filename="%s"' % (trip["ticket_name"] or "ticket").replace('"', "")
     resp.headers["Cache-Control"] = "private, no-store"
     return resp
 

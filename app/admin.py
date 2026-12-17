@@ -23,8 +23,8 @@ def queue():
     if status not in ("pending", "verified", "rejected", "cancelled"):
         status = "pending"
     trips = query("""SELECT t.*, u.name AS traveler_name, u.email FROM trips t JOIN users u ON u.id = t.user_id
-                     WHERE t.status = ? ORDER BY CASE WHEN ? = 'pending' THEN t.created_at END ASC, t.id DESC
-                     LIMIT 200""", (status, status))
+                     WHERE t.status = ? ORDER BY %s LIMIT 200""" % ("t.created_at ASC" if status == "pending" else "t.id DESC"),
+                  (status,))
     counts = {r["status"]: r["n"] for r in query("SELECT status, COUNT(*) AS n FROM trips GROUP BY status")}
     open_reports = query("SELECT COUNT(*) AS n FROM reports WHERE status = 'open'", one=True)["n"]
     return render_template("admin/queue.html", trips=trips, status=status, counts=counts, open_reports=open_reports)

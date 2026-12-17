@@ -50,17 +50,19 @@ def detail(parcel_id):
         abort(404)
     matching_trips, my_trips, bookings = [], [], []
     if is_owner:
+        # No 'needed by' date means any future trip qualifies.
+        by = p["needed_by"] or "9999-12-31"
         matching_trips = query("""SELECT t.*, u.name AS traveler_name FROM trips t JOIN users u ON u.id = t.user_id
                                   WHERE t.status='verified' AND t.from_code=? AND t.to_code=? AND t.depart_date >= date('now')
-                                  AND (? IS NULL OR t.depart_date <= ?) AND t.user_id != ? ORDER BY t.depart_date LIMIT 20""",
-                               (p["from_code"], p["to_code"], p["needed_by"], p["needed_by"], g.user["id"]))
+                                  AND t.depart_date <= ? AND t.user_id != ? ORDER BY t.depart_date LIMIT 20""",
+                               (p["from_code"], p["to_code"], by, g.user["id"]))
         bookings = query("""SELECT b.*, u.name AS traveler_name, t.depart_date FROM bookings b
                             JOIN users u ON u.id = b.traveler_id JOIN trips t ON t.id = b.trip_id
                             WHERE b.parcel_id = ? ORDER BY b.id DESC""", (parcel_id,))
     elif g.user:
         my_trips = query("""SELECT * FROM trips WHERE user_id = ? AND status = 'verified' AND from_code = ? AND to_code = ?
-                            AND depart_date >= date('now') AND (? IS NULL OR depart_date <= ?) ORDER BY depart_date""",
-                         (g.user["id"], p["from_code"], p["to_code"], p["needed_by"], p["needed_by"]))
+                            AND depart_date >= date('now') AND depart_date <= ? ORDER BY depart_date""",
+                         (g.user["id"], p["from_code"], p["to_code"], p["needed_by"] or "9999-12-31"))
     return render_template("parcels/detail.html", p=p, is_owner=is_owner, matching_trips=matching_trips,
                            my_trips=my_trips, bookings=bookings)
 

@@ -70,7 +70,7 @@ def create_booking(trip, parcel, initiated_by, note=""):
         raise BookingError("The traveller isn't accepting '%s' on this trip." % CATEGORIES[parcel["category"]])
     free = query("""SELECT t.capacity_kg - COALESCE(SUM(p.weight_kg), 0) AS free FROM trips t
                     LEFT JOIN bookings b ON b.trip_id = t.id AND b.status IN ('accepted','picked_up','delivered')
-                    LEFT JOIN parcels p ON p.id = b.parcel_id WHERE t.id = ?""", (trip["id"],), one=True)["free"]
+                    LEFT JOIN parcels p ON p.id = b.parcel_id WHERE t.id = ? GROUP BY t.id, t.capacity_kg""", (trip["id"],), one=True)["free"]
     if parcel["weight_kg"] > free + 1e-9:
         raise BookingError("Not enough spare capacity on this trip (%.1f kg left)." % free)
     dup = query("SELECT id FROM bookings WHERE trip_id = ? AND parcel_id = ? AND status IN ('requested','accepted','picked_up')",
@@ -141,7 +141,7 @@ def action(booking_id):
         trip = query("SELECT * FROM trips WHERE id = ?", (b["trip_id"],), one=True)
         free = query("""SELECT t.capacity_kg - COALESCE(SUM(p.weight_kg), 0) AS free FROM trips t
                         LEFT JOIN bookings x ON x.trip_id = t.id AND x.status IN ('accepted','picked_up','delivered')
-                        LEFT JOIN parcels p ON p.id = x.parcel_id WHERE t.id = ?""", (trip["id"],), one=True)["free"]
+                        LEFT JOIN parcels p ON p.id = x.parcel_id WHERE t.id = ? GROUP BY t.id, t.capacity_kg""", (trip["id"],), one=True)["free"]
         if b["weight_kg"] > free + 1e-9:
             flash("Not enough capacity left on this trip to accept (%.1f kg free)." % free, "error")
             return redirect(url_for("bookings.detail", booking_id=booking_id))
@@ -208,7 +208,8 @@ def review(booking_id):
         flash("Pick a rating from 1 to 5.", "error")
         return redirect(url_for("bookings.detail", booking_id=booking_id))
     other = b["traveler_id"] if g.user["id"] == b["sender_id"] else b["sender_id"]
-    execute("INSERT OR IGNORE INTO reviews (booking_id, reviewer_id, reviewee_id, rating, comment) VALUES (?,?,?,?,?)",
+    execute("INSERT INTO reviews (booking_id, reviewer_id, reviewee_id, rating, comment) VALUES (?,?,?,?,?) "
+            "ON CONFLICT (booking_id, reviewer_id) DO NOTHING",
             (booking_id, g.user["id"], other, rating, (request.form.get("comment") or "").strip()[:500]))
     flash("Thanks for the review!", "success")
     return redirect(url_for("bookings.detail", booking_id=booking_id))

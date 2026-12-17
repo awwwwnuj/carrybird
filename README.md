@@ -12,7 +12,7 @@ Peer-to-peer delivery by air. Travellers list their flights and earn from spare 
 - **Back office** at `/admin`: a ticket-verification queue with a side-by-side ticket viewer, a checklist, and approve or reject with a reason. Also user search with block/unblock (blocking takes down listings) and a reports queue.
 - **Safety:** prohibited-items list, declarations on both sides, CSRF on every form, private ticket files, uploads checked by file signature, session rotated at login.
 
-Stack: Python 3.9+, Flask, SQLite and Jinja templates. Flask is the only dependency (gunicorn is also listed for production).
+Stack: Python 3.9+, Flask and Jinja templates. Data lives in **Postgres (Supabase)** when `DATABASE_URL` is set, otherwise in a local SQLite file. Uploaded tickets are stored in the database too, so the app needs no disk.
 
 ## Run locally
 
@@ -40,17 +40,15 @@ No passwords and no SMS. There are two options, and both lead to the same accoun
 
 Admins (ticket verifiers) are the emails listed in `ADMIN_EMAILS`. Phone numbers are optional and unverified. Users can add one for WhatsApp, and it is shown only after a booking is accepted.
 
-## Deploy
+## Deploy (free: Render + Supabase)
 
-Any host with Python and a persistent disk works (Render, Railway, Fly.io, a VM):
+1. **Supabase:** create a project. Open **Connect** and copy the **Session pooler** connection string, then put your database password into it. Render can't reach Supabase's direct connection, which is IPv6-only, so use the pooler string. The app creates its tables on first start.
+2. **Render:** create a **Web Service** with **Language: Python 3** and branch `carrybird-v1`.
+   - Build command: `pip install -r requirements.txt`
+   - Start command: `gunicorn -w 2 -b 0.0.0.0:$PORT wsgi:app`
+3. **Environment variables:** `SECRET_KEY` (generate), `DATABASE_URL` (Supabase pooler string), `TRUST_PROXY=1`, `DEV_SHOW_OTP=0`, `PYTHON_VERSION=3.11.9`, `ADMIN_EMAILS`, and `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (and/or the `SMTP_*` settings).
 
-```bash
-SECRET_KEY=... ADMIN_EMAILS=you@gmail.com GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... TRUST_PROXY=1 \
-DATABASE_PATH=/data/carrybird.sqlite UPLOAD_DIR=/data/uploads \
-gunicorn -w 2 -b 0.0.0.0:8000 wsgi:app
-```
-
-Serve it over HTTPS. Secure cookies are on by default when `FLASK_DEBUG` is off. Back up `/data`, because it holds the DB and the tickets.
+Run the test suite against Postgres with `TEST_DATABASE_URL=<pooler string> .venv/bin/python -m unittest discover -s tests`. Each test uses its own temporary schema and drops it afterwards.
 
 ## Next steps (not in v1)
 
@@ -58,4 +56,4 @@ Serve it over HTTPS. Secure cookies are on by default when `FLASK_DEBUG` is off.
 - Payments and escrow (e.g. Razorpay), released on handover-code confirmation
 - Email notifications for requests, accepts and messages
 - Government ID / KYC for travellers carrying high-value items
-- Postgres and object storage (S3) for uploads once traffic grows; per-IP rate limiting
+- Object storage (e.g. Supabase Storage) for uploads once volume grows; per-IP rate limiting

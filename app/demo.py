@@ -2,8 +2,6 @@
 from datetime import date, timedelta
 
 import click
-from flask import current_app
-
 from .db import execute, query
 
 PDF = b"%PDF-1.4\n% demo ticket\n%%EOF"
@@ -14,10 +12,8 @@ def seed_demo():
     if query("SELECT COUNT(*) AS n FROM trips", one=True)["n"]:
         click.echo("DB already has trips; skipping.")
         return
-    import os
-    path = os.path.join(current_app.config["UPLOAD_DIR"], "ticket_demo.pdf")
-    with open(path, "wb") as f:
-        f.write(PDF)
+    execute("INSERT INTO uploads (key, content_type, data) VALUES (?, ?, ?)",
+            ("ticket_demo.pdf", "application/pdf", PDF))
     d = lambda n: (date.today() + timedelta(days=n)).isoformat()
     people = [("priya@example.com", "Priya Sharma", "Delhi"), ("arjun@example.com", "Arjun Mehta", "Mumbai"),
               ("fatima@example.com", "Fatima Khan", "Dubai"), ("rohan@example.com", "Rohan Iyer", "London"),

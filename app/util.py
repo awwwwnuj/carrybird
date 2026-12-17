@@ -6,7 +6,7 @@ import secrets
 from flask import abort, current_app, g, redirect, request, url_for
 
 from .constants import AIRPORTS
-from .db import query
+from .db import execute, query
 
 ALLOWED_TICKET_EXT = {".pdf", ".png", ".jpg", ".jpeg", ".webp"}
 
@@ -91,7 +91,9 @@ def save_upload(file_storage, prefix):
     if not looks_ok:
         return None, "That file doesn't look like a valid PDF or image."
     stored = "%s_%s%s" % (prefix, secrets.token_hex(12), ext)
-    file_storage.save(os.path.join(current_app.config["UPLOAD_DIR"], stored))
+    data = file_storage.stream.read()
+    content_type = {".pdf": "application/pdf", ".png": "image/png", ".webp": "image/webp"}.get(ext, "image/jpeg")
+    execute("INSERT INTO uploads (key, content_type, data) VALUES (?, ?, ?)", (stored, content_type, data))
     return stored, None
 
 

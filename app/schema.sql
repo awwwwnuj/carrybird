@@ -107,3 +107,11 @@ CREATE TABLE IF NOT EXISTS reports (
     status TEXT NOT NULL DEFAULT 'open',         -- open | resolved
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Uploaded files (ticket scans) stored in the database so they survive restarts on hosts without a disk.
+CREATE TABLE IF NOT EXISTS uploads (
+    key TEXT PRIMARY KEY,
+    content_type TEXT NOT NULL,
+    data BLOB NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

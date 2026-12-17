@@ -1,26 +1,18 @@
 # Render Blueprint: Dashboard -> New -> Blueprint -> pick this repo.
-# A persistent disk needs a paid instance (Starter). The disk keeps the SQLite DB and uploaded tickets.
+# Data (including uploaded tickets) lives in Postgres via DATABASE_URL (e.g. Supabase), so no disk is needed.
 services:
   - type: web
     name: carrybird
     runtime: python
-    plan: starter
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn -w 2 -b 0.0.0.0:$PORT wsgi:app
     healthCheckPath: /how-it-works
-    disk:
-      name: carrybird-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.9"
       - key: SECRET_KEY
         generateValue: true
-      - key: DATABASE_PATH
-        value: /var/data/carrybird.sqlite
-      - key: UPLOAD_DIR
-        value: /var/data/uploads
       - key: CURRENCY
         value: "₹"
       - key: EMAIL_PROVIDER
@@ -34,6 +26,8 @@ services:
       - key: TRUST_PROXY
         value: "1"
       # Filled in by you in the dashboard (never committed):
+      - key: DATABASE_URL          # Supabase "Session pooler" connection string
+        sync: false
       - key: ADMIN_EMAILS
         sync: false
       - key: GOOGLE_CLIENT_ID

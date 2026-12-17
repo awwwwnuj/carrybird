@@ -41,7 +41,8 @@ def create_app(test_config=None):
     app.config.update(
         SECRET_KEY=secret,
         DATABASE=os.environ.get("DATABASE_PATH", os.path.join(app.instance_path, "carrybird.sqlite")),
-        UPLOAD_DIR=os.environ.get("UPLOAD_DIR", os.path.join(app.instance_path, "uploads")),
+        # Postgres (e.g. Supabase) when set; otherwise the local SQLite file above.
+        DATABASE_URL=os.environ.get("DATABASE_URL") or None,
         MAX_CONTENT_LENGTH=8 * 1024 * 1024,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
@@ -69,7 +70,6 @@ def create_app(test_config=None):
         from werkzeug.middleware.proxy_fix import ProxyFix
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    os.makedirs(app.config["UPLOAD_DIR"], exist_ok=True)
     db.init_app(app)
     from . import demo
     demo.init_app(app)

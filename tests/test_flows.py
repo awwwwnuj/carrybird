@@ -15,22 +15,38 @@ PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
 FUTURE = (date.today() + timedelta(days=10)).isoformat()
 
 
+# Set TEST_DATABASE_URL=postgresql://... to run the same tests against Postgres (e.g. Supabase).
+# Each test uses its own throwaway schema, dropped afterwards, so real tables are never touched.
+PG_URL = os.environ.get("TEST_DATABASE_URL")
+
+
 class FlowTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
-        self.app = create_app({
+        self.addCleanup(shutil.rmtree, self.tmp)
+        cfg = {
             "TESTING": True, "SECRET_KEY": "test",
-            "DATABASE": os.path.join(self.tmp, "t.sqlite"),
-            "UPLOAD_DIR": os.path.join(self.tmp, "up"),
+            "DATABASE": os.path.join(self.tmp, "t.sqlite"), "DATABASE_URL": None,
             "ADMIN_EMAILS": {"u9000000000@example.com"},
             "SESSION_COOKIE_SECURE": False,
-        })
-        os.makedirs(self.app.config["UPLOAD_DIR"], exist_ok=True)
+        }
+        if PG_URL:
+            import secrets as _s
+            import psycopg
+            schema = "carrybird_test_" + _s.token_hex(4)
+            with psycopg.connect(PG_URL, autocommit=True, prepare_threshold=None) as con:
+                con.execute("CREATE SCHEMA " + schema)
+
+            def drop():
+                with psycopg.connect(PG_URL, autocommit=True, prepare_threshold=None) as con:
+                    con.execute("DROP SCHEMA %s CASCADE" % schema)
+            self.addCleanup(drop)
+            cfg.update(DATABASE_URL=PG_URL, DATABASE_SCHEMA=schema)
+        self.app = create_app(cfg)
         self.codes = {}
         patcher = mock.patch.object(otp_mod, "_deliver", side_effect=lambda e, c: self.codes.__setitem__(e, c))
         patcher.start()
         self.addCleanup(patcher.stop)
-        self.addCleanup(shutil.rmtree, self.tmp)
 
     # helpers ---------------------------------------------------------------
     def csrf(self, c):
@@ -56,12 +72,9 @@ class FlowTest(unittest.TestCase):
         return c
 
     def status(self, bid):
-        import sqlite3
-        con = sqlite3.connect(self.app.config["DATABASE"])
-        try:
-            return con.execute("SELECT status FROM bookings WHERE id = ?", (bid,)).fetchone()[0]
-        finally:
-            con.close()
+        from app.db import query
+        with self.app.app_context():
+            return query("SELECT status FROM bookings WHERE id = ?", (bid,), one=True)["status"]
 
     def booking_id(self, resp):
         return int(re.search(r"/bookings/(\d+)", resp.headers["Location"]).group(1))
