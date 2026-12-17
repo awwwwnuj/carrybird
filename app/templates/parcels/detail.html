@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ p.title }} · CarryBird{% endblock %}
+{% block content %}
+<div class="detail">
+  <section class="card">
+    <div class="card-top">{{ m.route(p.from_code, p.to_code) }} {{ m.badge(p.status) }}</div>
+    <h1>{{ p.title }}</h1>
+    <div class="meta">
+      <span class="chip">{{ p.category|cat }}</span>
+      <span>⚖️ {{ p.weight_kg }} kg</span>
+      {% if p.needed_by %}<span>⏰ needed by {{ p.needed_by|nice_date }}</span>{% endif %}
+      {% if p.declared_value %}<span>🏷 value {{ p.declared_value|money }}</span>{% endif %}
+      {% if p.reward %}<span>💰 {{ p.reward|money }} offered</span>{% endif %}
+    </div>
+    {% if p.description %}<p class="note">{{ p.description }}</p>{% endif %}
+    <p class="muted small">Posted by {{ p.sender_name|first_name }} · 📱 phone verified</p>
+    {% if is_owner and p.status == 'open' %}
+      <form method="post" action="{{ url_for('parcels.close', parcel_id=p.id) }}" onsubmit="return confirm('Withdraw this item?')">
+        {{ m.csrf() }}<button class="btn btn-ghost btn-sm">Withdraw listing</button></form>
+    {% endif %}
+  </section>
+
+  {% if is_owner %}
+    {% if bookings %}
+    <section class="card"><h2>Requests &amp; offers</h2>
+      {% for b in bookings %}
+      <a class="row" href="{{ url_for('bookings.detail', booking_id=b.id) }}">
+        <span>{{ b.traveler_name|first_name }} · {{ b.depart_date|nice_date }} · {{ 'offer from traveller' if b.initiated_by == 'traveler' else 'your request' }}</span>
+        {{ m.badge(b.status) }}</a>
+      {% endfor %}
+    </section>
+    {% endif %}
+    {% if p.status == 'open' %}
+    <section class="card"><h2>Verified travellers on this route</h2>
+      {% if matching_trips %}
+        {% for t in matching_trips %}
+        <a class="row" href="{{ url_for('trips.detail', trip_id=t.id) }}#request">
+          <span><b>{{ t.traveler_name|first_name }}</b> · {{ t.depart_date|nice_date }}{% if t.airline %} · {{ t.airline }}{% endif %}{% if t.price_per_kg %} · {{ t.price_per_kg|money }}/kg{% endif %}</span>
+          <span class="btn btn-sm">Request</span></a>
+        {% endfor %}
+      {% else %}
+        <p class="muted">No verified travellers yet. Your item stays visible to travellers on this route, and you'll see their offers here.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  {% elif p.status == 'open' %}
+    <section class="card"><h2>Carry this item</h2>
+    {% if not g.user %}
+      <a class="btn" href="{{ url_for('auth.login', next=request.path) }}">Sign in to offer</a>
+    {% elif my_trips %}
+      <form method="post" action="{{ url_for('parcels.offer', parcel_id=p.id) }}">
+        {{ m.csrf() }}
+        <label class="field"><span>On which of your verified trips?</span><select name="trip_id">
+          {% for t in my_trips %}<option value="{{ t.id }}">{{ t.depart_date|nice_date }}{% if t.airline %} · {{ t.airline }}{% endif %}</option>{% endfor %}</select></label>
+        <label class="field"><span>Message</span><textarea name="message" rows="2" maxlength="500" placeholder="Happy to carry this. I can collect on…"></textarea></label>
+        <button class="btn">Offer to carry</button>
+      </form>
+    {% else %}
+      <p class="muted">You need a <b>verified</b> trip on {{ p.from_code }} → {{ p.to_code }}{% if p.needed_by %} departing by {{ p.needed_by|nice_date }}{% endif %} to offer.</p>
+      <a class="btn" href="{{ url_for('trips.new') }}">List my trip</a>
+    {% endif %}
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

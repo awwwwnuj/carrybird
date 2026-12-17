@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Admin · Reports{% endblock %}
+{% block content %}
+<h1>Back office</h1>
+{% include "admin/_tabs.html" %}
+{% for r in reports %}
+<div class="card report {{ 'resolved' if r.status == 'resolved' }}">
+  <div class="card-top"><span><b>{{ r.reporter_name }}</b> reported <b>{{ r.reported_name or '—' }}</b> · {{ r.created_at[:16] }}</span>
+    <span class="badge badge-{{ 'cancelled' if r.status == 'open' else 'verified' }}">{{ r.status }}</span></div>
+  <p>{{ r.reason }}</p>
+  <div class="actions">
+    {% if r.booking_id %}<a class="btn btn-ghost btn-sm" href="{{ url_for('bookings.detail', booking_id=r.booking_id) }}">View booking #{{ r.booking_id }}</a>{% endif %}
+    {% if r.status == 'open' %}<form method="post" action="{{ url_for('admin.resolve', report_id=r.id) }}">{{ m.csrf() }}<button class="btn btn-sm">Mark resolved</button></form>{% endif %}
+    {% if r.reported_id %}<form method="post" action="{{ url_for('admin.block', user_id=r.reported_id) }}">{{ m.csrf() }}<button class="btn btn-danger btn-sm" name="block" value="1" onclick="return confirm('Block this user?')">Block user</button></form>{% endif %}
+  </div>
+</div>
+{% else %}
+<div class="empty"><div class="emoji">🕊</div><p>No reports.</p></div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Send an item · CarryBird{% endblock %}
+{% block content %}
+<section class="form-page card">
+  <span class="eyebrow">Sender</span>
+  <h1>What do you need delivered?</h1>
+  <p class="muted">Post your item and we'll show you verified travellers on the route. Travellers can also find it and offer to carry it.</p>
+  <form method="post">
+    {{ m.csrf() }}
+    <div class="two-col">
+      {{ m.airport_input('from', 'From (city of pickup)', form.get('from'), True) }}
+      {{ m.airport_input('to', 'To (city of delivery)', form.get('to'), True) }}
+    </div>
+    <div class="two-col">
+      <label class="field"><span>What is it?</span><input name="title" maxlength="100" required placeholder="e.g. Passport + visa documents" value="{{ form.get('title','') }}"></label>
+      <label class="field"><span>Category</span><select name="category" required>
+        {% for k, v in CATEGORIES.items() %}<option value="{{ k }}" {% if form.get('category') == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    </div>
+    <div class="three-col">
+      <label class="field"><span>Weight (kg)</span><input type="number" name="weight_kg" step="0.05" min="0.05" max="50" required value="{{ form.get('weight_kg','') }}"></label>
+      <label class="field"><span>Declared value ({{ CUR }})</span><input type="number" name="declared_value" min="0" value="{{ form.get('declared_value','') }}"></label>
+      <label class="field"><span>You'll pay ({{ CUR }})</span><input type="number" name="reward" min="0" value="{{ form.get('reward','') }}"></label>
+    </div>
+    <label class="field"><span>Needed by <em>(optional)</em></span><input type="date" name="needed_by" min="{{ today }}" value="{{ form.get('needed_by','') }}"></label>
+    <label class="field"><span>Description</span><textarea name="description" rows="3" maxlength="1000" placeholder="Size, packaging, sealed box or not, who'll receive it…">{{ form.get('description','') }}</textarea></label>
+    {{ m.declaration('sender') }}
+    <button class="btn btn-lg">Post item</button>
+  </form>
+</section>
+{% endblock %}

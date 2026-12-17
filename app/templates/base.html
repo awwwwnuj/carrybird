@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CarryBird: send things with travellers{% endblock %}</title>
+  <meta name="description" content="CarryBird connects people flying a route with people who need documents, electronics and essentials delivered on it.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐦</text></svg>">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="{{ url_for('main.index') }}"><span class="logo">🐦</span> CarryBird</a>
+    <nav class="links">
+      <a href="{{ url_for('main.search') }}">Find a traveller</a>
+      <a href="{{ url_for('parcels.browse') }}">Items to carry</a>
+      <a href="{{ url_for('main.how') }}" class="hide-sm">How it works</a>
+      {% if g.user %}
+        {% if g.user.is_admin %}<a href="{{ url_for('admin.queue') }}" class="pill">Admin</a>{% endif %}
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-sm">Dashboard</a>
+        <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="linkish" title="Sign out">Sign out</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}" class="btn btn-sm">Sign in</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% if msgs %}<div class="flashes">{% for cat, m in msgs %}<div class="flash flash-{{ cat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p><strong>CarryBird</strong> connects travellers and senders. Travellers must inspect every item and may refuse anything.
+      Never carry sealed packages you haven't checked. <a href="{{ url_for('main.how') }}#rules">Community rules</a></p>
+  </div>
+</footer>
+
+<datalist id="airports">
+  {% for code, a in AIRPORTS.items() %}<option value="{{ a[0] }} ({{ code }})">{{ a[1] }}, {{ a[2] }}</option>{% endfor %}
+</datalist>
+</body>
+</html>

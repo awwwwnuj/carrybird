@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Enter code · CarryBird{% endblock %}
+{% block content %}
+<section class="auth card">
+  <h1>Enter your code</h1>
+  <p class="muted">We sent a 6-digit code to <b>{{ phone }}</b>{% if channel %} via {{ 'WhatsApp' if channel == 'whatsapp' else 'SMS' }}{% endif %}. It expires in 5 minutes.</p>
+  <form method="post">
+    {{ m.csrf() }}
+    <input type="hidden" name="next" value="{{ next or '' }}">
+    <input class="otp" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"
+           placeholder="••••••" required autofocus>
+    <button class="btn btn-lg btn-block">Verify &amp; continue</button>
+  </form>
+  <form method="post" class="resend">
+    {{ m.csrf() }}
+    <input type="hidden" name="resend" value="1">
+    <input type="hidden" name="next" value="{{ next or '' }}">
+    Didn't get it?
+    {% if wa_enabled %}<button class="linkish" name="channel" value="whatsapp">Resend on WhatsApp</button> ·{% endif %}
+    <button class="linkish" name="channel" value="sms">{{ 'Send by SMS' if wa_enabled else 'Resend code' }}</button> ·
+    <a href="{{ url_for('auth.login') }}">Change number</a>
+  </form>
+</section>
+{% endblock %}

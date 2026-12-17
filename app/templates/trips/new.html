@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}List your trip · CarryBird{% endblock %}
+{% block content %}
+<section class="form-page card">
+  <span class="eyebrow">Traveller</span>
+  <h1>List your trip</h1>
+  <p class="muted">Your ticket is only seen by our verification team. Senders see your route, date, airline and first name.</p>
+  <form method="post" enctype="multipart/form-data">
+    {{ m.csrf() }}
+    <div class="two-col">
+      {{ m.airport_input('from', 'Flying from', form.get('from'), True) }}
+      {{ m.airport_input('to', 'Flying to', form.get('to'), True) }}
+    </div>
+    <div class="three-col">
+      <label class="field"><span>Departure date</span><input type="date" name="depart_date" min="{{ today }}" value="{{ form.get('depart_date','') }}" required></label>
+      <label class="field"><span>Airline</span><input name="airline" placeholder="IndiGo, Emirates…" value="{{ form.get('airline','') }}"></label>
+      <label class="field"><span>Flight no.</span><input name="flight_no" placeholder="6E 1407" value="{{ form.get('flight_no','') }}"></label>
+    </div>
+    <div class="three-col">
+      <label class="field"><span>Spare capacity (kg)</span><input type="number" name="capacity_kg" step="0.1" min="0.1" max="50" value="{{ form.get('capacity_kg','') }}" required></label>
+      <label class="field"><span>Price per kg ({{ CUR }}) <em>(optional)</em></span><input type="number" name="price_per_kg" min="0" step="1" value="{{ form.get('price_per_kg','') }}"></label>
+      <label class="field"><span>PNR / booking ref <em>(private)</em></span><input name="pnr" maxlength="12" value="{{ form.get('pnr','') }}"></label>
+    </div>
+    <fieldset class="field">
+      <legend>What will you carry?</legend>
+      <div class="checks">
+      {% set chosen = form.getlist('categories') if form.getlist else ['documents','electronics'] %}
+      {% for k, v in CATEGORIES.items() %}
+        <label class="chip-check"><input type="checkbox" name="categories" value="{{ k }}" {% if k in chosen %}checked{% endif %}><span>{{ v }}</span></label>
+      {% endfor %}
+      </div>
+    </fieldset>
+    <label class="field"><span>Notes for senders <em>(optional)</em></span>
+      <textarea name="notes" rows="3" maxlength="500" placeholder="E.g. can meet near Andheri on the 12th evening; cabin bag only.">{{ form.get('notes','') }}</textarea></label>
+    <label class="field upload"><span>Ticket / e-ticket / boarding pass (PDF or image, max 8 MB)</span>
+      <input type="file" name="ticket" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*" required></label>
+    {{ m.declaration('traveler') }}
+    <button class="btn btn-lg">Submit for verification</button>
+  </form>
+</section>
+{% endblock %}

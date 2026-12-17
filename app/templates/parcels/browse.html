@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Items to carry · CarryBird{% endblock %}
+{% block content %}
+<h1>Items waiting for a traveller</h1>
+<p class="muted">Flying soon? Offer to carry an item on your route and earn from your spare luggage.</p>
+<form class="search-box inline-search" action="{{ url_for('parcels.browse') }}">
+  {{ m.airport_input('from', 'From', frm) }}
+  {{ m.airport_input('to', 'To', to) }}
+  <button class="btn">Filter</button>
+</form>
+{% if parcels %}
+  <div class="grid">{% for p in parcels %}{{ m.parcel_card(p) }}{% endfor %}</div>
+{% else %}
+  <div class="empty"><div class="emoji">📭</div><h3>No open items here yet</h3>
+    <p class="muted">List your trip and senders on your route will find you.</p>
+    <a class="btn" href="{{ url_for('trips.new') }}">List my trip</a></div>
+{% endif %}
+{% endblock %}

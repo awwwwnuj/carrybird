@@ -1,0 +1,42 @@
+# Render Blueprint: Dashboard -> New -> Blueprint -> pick this repo.
+# A persistent disk needs a paid instance (Starter). The disk keeps the SQLite DB and uploaded tickets.
+services:
+  - type: web
+    name: carrybird
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 2 -b 0.0.0.0:$PORT wsgi:app
+    healthCheckPath: /how-it-works
+    disk:
+      name: carrybird-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_PATH
+        value: /var/data/carrybird.sqlite
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: DEFAULT_COUNTRY_CODE
+        value: "91"
+      - key: CURRENCY
+        value: "₹"
+      - key: OTP_PROVIDER
+        value: plivo
+      - key: DEV_SHOW_OTP
+        value: "0"
+      - key: TRUST_PROXY
+        value: "1"
+      # Filled in by you in the dashboard (never committed):
+      - key: ADMIN_PHONES
+        sync: false
+      - key: PLIVO_AUTH_ID
+        sync: false
+      - key: PLIVO_AUTH_TOKEN
+        sync: false
+      - key: PLIVO_SRC
+        sync: false

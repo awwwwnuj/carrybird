@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Sign in · CarryBird{% endblock %}
+{% block content %}
+<section class="auth card">
+  <h1>Sign in or create an account</h1>
+  <p class="muted">We'll send a 6-digit code to verify your number. No passwords.</p>
+  <form method="post">
+    {{ m.csrf() }}
+    <input type="hidden" name="next" value="{{ next or '' }}">
+    <label class="field"><span>Mobile number</span>
+      <input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="98765 43210 or +971 50 123 4567"
+             value="{{ phone }}" required autofocus></label>
+    {% if wa_enabled %}
+    <fieldset class="seg">
+      <legend>Send the code via</legend>
+      <label><input type="radio" name="channel" value="whatsapp" checked> <span>💬 WhatsApp</span></label>
+      <label><input type="radio" name="channel" value="sms"> <span>✉️ SMS</span></label>
+    </fieldset>
+    {% else %}
+    <input type="hidden" name="channel" value="sms">
+    {% endif %}
+    <button class="btn btn-lg btn-block">Send code</button>
+  </form>
+  <p class="fine">Numbers without a country code are treated as +{{ config.DEFAULT_COUNTRY_CODE }}. By continuing you agree to our <a href="{{ url_for('main.how') }}#rules">community rules</a>.</p>
+</section>
+{% endblock %}

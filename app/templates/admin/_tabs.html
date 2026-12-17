@@ -1,0 +1,5 @@
+<nav class="tabs">
+  <a href="{{ url_for('admin.queue') }}" class="{{ 'on' if request.endpoint in ('admin.queue','admin.review_trip') }}">Ticket verification</a>
+  <a href="{{ url_for('admin.users') }}" class="{{ 'on' if request.endpoint == 'admin.users' }}">Users</a>
+  <a href="{{ url_for('admin.reports') }}" class="{{ 'on' if request.endpoint == 'admin.reports' }}">Reports</a>
+</nav>

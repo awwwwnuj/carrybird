@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Dashboard · CarryBird{% endblock %}
+{% block content %}
+<div class="dash-head">
+  <div>
+    <h1>Hi {{ g.user.name|first_name }} 👋</h1>
+    <p class="muted">What would you like to do today?</p>
+  </div>
+  <a class="linkish" href="{{ url_for('main.profile') }}">Profile</a>
+</div>
+
+<div class="hero-cards two">
+  <a class="role-card" href="{{ url_for('trips.new') }}">
+    <span class="role-emoji">🧳</span><h3>I'm travelling</h3>
+    <p>List a flight and carry items for others.</p><span class="go">List a trip →</span></a>
+  <a class="role-card alt" href="{{ url_for('parcels.new') }}">
+    <span class="role-emoji">📦</span><h3>I want to send something</h3>
+    <p>Post an item or find a traveller on your route.</p><span class="go">Send an item →</span></a>
+</div>
+
+{% if needs_action %}
+<section class="callout">
+  <h2>⚡ Waiting for your reply</h2>
+  {% for b in needs_action %}
+  <a class="row" href="{{ url_for('bookings.detail', booking_id=b.id) }}">
+    <span><b>{{ b.title }}</b> · {{ b.weight_kg }} kg · {{ m.route(b.from_code, b.to_code) }}</span>
+    <span class="btn btn-sm">Review</span>
+  </a>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section id="bookings">
+  <h2>Bookings</h2>
+  {% if bookings %}
+  <div class="table">
+    {% for b in bookings %}
+    <a class="row" href="{{ url_for('bookings.detail', booking_id=b.id) }}">
+      <span><b>{{ b.title }}</b><br><small class="muted">{{ m.route(b.from_code, b.to_code) }} · {{ b.depart_date|nice_date }}</small></span>
+      <span class="muted hide-sm">{% if b.sender_id == g.user.id %}Traveller: {{ b.traveler_name|first_name }}{% else %}Sender: {{ b.sender_name|first_name }}{% endif %}</span>
+      {{ m.badge(b.status) }}
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">No bookings yet.</p>{% endif %}
+</section>
+
+<div class="cols">
+  <section>
+    <div class="section-head"><h2>My trips</h2><a href="{{ url_for('trips.new') }}">+ New</a></div>
+    {% for t in trips %}
+    <a class="row" href="{{ url_for('trips.detail', trip_id=t.id) }}">
+      <span>{{ m.route(t.from_code, t.to_code) }}<br><small class="muted">{{ t.depart_date|nice_date }} · {{ t.capacity_kg }} kg</small></span>
+      {{ m.badge(t.status) }}
+    </a>
+    {% else %}<p class="muted">You haven't listed any trips.</p>{% endfor %}
+  </section>
+  <section>
+    <div class="section-head"><h2>My items</h2><a href="{{ url_for('parcels.new') }}">+ New</a></div>
+    {% for p in parcels %}
+    <a class="row" href="{{ url_for('parcels.detail', parcel_id=p.id) }}">
+      <span><b>{{ p.title }}</b><br><small class="muted">{{ m.route(p.from_code, p.to_code) }} · {{ p.weight_kg }} kg</small></span>
+      {{ m.badge(p.status) }}
+    </a>
+    {% else %}<p class="muted">You haven't posted any items.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

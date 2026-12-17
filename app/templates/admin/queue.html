@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Admin · Verification queue{% endblock %}
+{% block content %}
+<h1>Back office</h1>
+{% include "admin/_tabs.html" %}
+<nav class="tabs sub">
+  {% for s in ['pending','verified','rejected','cancelled'] %}
+    <a href="{{ url_for('admin.queue', status=s) }}" class="{{ 'on' if s == status }}">{{ s|capitalize }} ({{ counts.get(s, 0) }})</a>
+  {% endfor %}
+  {% if open_reports %}<a href="{{ url_for('admin.reports') }}" class="warn">⚠ {{ open_reports }} open report{{ 's' if open_reports != 1 }}</a>{% endif %}
+</nav>
+{% if trips %}
+<div class="table">
+  {% for t in trips %}
+  <a class="row" href="{{ url_for('admin.review_trip', trip_id=t.id) }}">
+    <span>#{{ t.id }} · <b>{{ t.traveler_name }}</b> <small class="muted">{{ t.phone }}</small><br>
+      <small>{{ m.route(t.from_code, t.to_code) }} · {{ t.depart_date|nice_date }} · {{ t.airline or '—' }} {{ t.flight_no or '' }}</small></span>
+    <span class="muted small hide-sm">submitted {{ t.created_at[:16] }}</span>
+    {{ m.badge(t.status) }}
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty"><div class="emoji">✅</div><p>Nothing {{ status }}. Queue is clear.</p></div>
+{% endif %}
+{% endblock %}

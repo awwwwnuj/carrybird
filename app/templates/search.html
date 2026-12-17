@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Find a traveller · CarryBird{% endblock %}
+{% block content %}
+<h1>Find a traveller</h1>
+<form class="search-box inline-search" action="{{ url_for('main.search') }}">
+  {{ m.airport_input('from', 'From', frm) }}
+  {{ m.airport_input('to', 'To', to) }}
+  <label class="field"><span>On or after</span><input type="date" name="date" value="{{ date or '' }}" min="{{ today }}"></label>
+  <label class="field"><span>Item type</span>
+    <select name="category"><option value="">Any</option>
+      {% for k, v in CATEGORIES.items() %}<option value="{{ k }}" {% if k == category %}selected{% endif %}>{{ v }}</option>{% endfor %}
+    </select></label>
+  <button class="btn">Search</button>
+</form>
+
+{% if trips %}
+  <p class="muted">{{ trips|length }} verified trip{{ '' if trips|length == 1 else 's' }}{% if frm or to %} on this route{% endif %}</p>
+  <div class="grid">{% for t in trips %}{{ m.trip_card(t) }}{% endfor %}</div>
+{% else %}
+  <div class="empty">
+    <div class="emoji">🔭</div>
+    <h3>No verified travellers {% if searched %}match that yet{% else %}listed yet{% endif %}</h3>
+    <p class="muted">List your item. Travellers on the route will see it and can offer to carry it.</p>
+    <a class="btn" href="{{ url_for('parcels.new') }}?from={{ (frm|airport if frm else '')|urlencode }}&to={{ (to|airport if to else '')|urlencode }}">Post my item</a>
+  </div>
+{% endif %}
+{% endblock %}

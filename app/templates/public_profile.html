@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ u.name|first_name }} · CarryBird{% endblock %}
+{% block content %}
+<section class="auth card">
+  <div class="who big"><span class="avatar">{{ (u.name or '?')[0] }}</span>
+    <div><h1>{{ u.name|first_name }}</h1>
+      <p class="muted">{% if u.city %}{{ u.city }} · {% endif %}Member since {{ u.created_at|nice_date }} · 📱 phone verified</p></div></div>
+  <p>{% if rating.avg %}<span class="stars">★ {{ rating.avg }}</span> from {{ rating.n }} review{{ '' if rating.n == 1 else 's' }}{% else %}No reviews yet{% endif %} · {{ completed }} completed deliveries</p>
+  {% for r in reviews %}
+    <div class="review"><span class="stars">{{ '★' * r.rating }}{{ '☆' * (5 - r.rating) }}</span> <b>{{ r.reviewer_name|first_name }}</b>
+      <p>{{ r.comment }}</p></div>
+  {% endfor %}
+</section>
+{% endblock %}

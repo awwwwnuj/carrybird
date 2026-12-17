@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Verify trip #{{ trip.id }}{% endblock %}
+{% block content %}
+{% include "admin/_tabs.html" %}
+<div class="review-grid">
+  <section class="card ticket-view">
+    {% if is_pdf %}
+      <iframe src="{{ url_for('trips.ticket', trip_id=trip.id) }}" title="Ticket"></iframe>
+    {% else %}
+      <img src="{{ url_for('trips.ticket', trip_id=trip.id) }}" alt="Uploaded ticket">
+    {% endif %}
+    <a href="{{ url_for('trips.ticket', trip_id=trip.id) }}" target="_blank" class="small">Open in new tab ↗</a>
+  </section>
+  <section class="card">
+    <div class="card-top"><span class="muted">Trip #{{ trip.id }}</span>{{ m.badge(trip.status) }}</div>
+    <h2>Check the ticket matches</h2>
+    <table class="kv">
+      <tr><th>Passenger (profile name)</th><td><b>{{ trip.traveler_name }}</b></td></tr>
+      <tr><th>Phone</th><td>{{ trip.phone }} · member since {{ trip.user_since[:10] }}{% if trip.prior_rejections %} · <span class="warn">{{ trip.prior_rejections }} prior rejection(s)</span>{% endif %}</td></tr>
+      <tr><th>Route</th><td>{{ trip.from_code|airport }} → {{ trip.to_code|airport }}</td></tr>
+      <tr><th>Date</th><td>{{ trip.depart_date|nice_date }}</td></tr>
+      <tr><th>Airline / flight</th><td>{{ trip.airline or '—' }} {{ trip.flight_no or '' }}</td></tr>
+      <tr><th>PNR</th><td>{{ trip.pnr or '—' }}</td></tr>
+      <tr><th>Capacity</th><td>{{ trip.capacity_kg }} kg · {% for c in trip.categories.split(',') %}{{ c|cat }}{{ ', ' if not loop.last }}{% endfor %}</td></tr>
+      {% if trip.review_note %}<tr><th>Review note</th><td>{{ trip.review_note }}</td></tr>{% endif %}
+    </table>
+    <ul class="checklist">
+      <li>Passenger name on ticket matches the profile name</li>
+      <li>Origin, destination and date match the listing</li>
+      <li>Ticket looks genuine (airline layout, PNR present, no obvious edits)</li>
+      <li>Optional: check the PNR on the airline's "manage booking" page</li>
+    </ul>
+    <form method="post">{{ m.csrf() }}
+      <label class="field"><span>Note / rejection reason</span>
+        <input name="note" list="reasons" maxlength="500" placeholder="Required when rejecting">
+        <datalist id="reasons">{% for r in reasons %}<option value="{{ r }}">{% endfor %}</datalist></label>
+      <div class="actions">
+        <button class="btn" name="decision" value="approve">✓ Approve &amp; publish</button>
+        <button class="btn btn-danger" name="decision" value="reject">✕ Reject</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

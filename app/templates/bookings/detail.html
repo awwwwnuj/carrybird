@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Booking #{{ b.id }} · CarryBird{% endblock %}
+{% block content %}
+{% set responder = (b.initiated_by == 'sender' and role == 'traveler') or (b.initiated_by == 'traveler' and role == 'sender') %}
+{% set shared = b.status in ('accepted', 'picked_up', 'delivered') %}
+<div class="detail">
+  <section class="card">
+    <div class="card-top"><span class="muted">Booking #{{ b.id }}</span> {{ m.badge(b.status) }}</div>
+    <h1>{{ b.title }}</h1>
+    <div class="meta">
+      {{ m.route(b.from_code, b.to_code) }}
+      <span>📅 {{ b.depart_date|nice_date }}</span>
+      <span class="chip">{{ b.category|cat }}</span><span>⚖️ {{ b.weight_kg }} kg</span>
+      {% if b.price %}<span>💰 {{ b.price|money }} agreed</span>{% endif %}
+      {% if b.declared_value %}<span>🏷 value {{ b.declared_value|money }}</span>{% endif %}
+    </div>
+    {% if b.description %}<p class="note">{{ b.description }}</p>{% endif %}
+
+    <ol class="progress">
+      {% set steps = [('requested','Requested'),('accepted','Accepted'),('picked_up','Picked up'),('delivered','Delivered')] %}
+      {% set order = {'requested':0,'accepted':1,'picked_up':2,'delivered':3} %}
+      {% for key, label in steps %}
+        <li class="{% if b.status in order and order[b.status] >= loop.index0 %}done{% endif %}">{{ label }}</li>
+      {% endfor %}
+    </ol>
+
+    <div class="parties">
+      <div><small class="muted">Sender</small><b>{{ b.sender_name }}</b>
+        {% if shared or role == 'admin' %}<a href="tel:{{ b.sender_phone }}">{{ b.sender_phone }}</a>
+          <a href="https://wa.me/{{ b.sender_phone|replace('+','') }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}</div>
+      <div><small class="muted">Traveller</small><b>{{ b.traveler_name }}</b>
+        {% if shared or role == 'admin' %}<a href="tel:{{ b.traveler_phone }}">{{ b.traveler_phone }}</a>
+          <a href="https://wa.me/{{ b.traveler_phone|replace('+','') }}" target="_blank" rel="noopener">WhatsApp</a>
+          {% if b.flight_no %}<span class="muted">Flight {{ b.flight_no }}</span>{% endif %}{% endif %}</div>
+    </div>
+    {% if not shared and b.status == 'requested' %}<p class="muted small">🔒 Phone numbers are shared once the request is accepted.</p>{% endif %}
+
+    {% if role == 'sender' and b.status in ('accepted','picked_up') %}
+      <div class="code-box"><span>Handover code</span><b>{{ b.handover_code }}</b>
+        <small>Share this only with the person receiving the item. The traveller enters it at delivery.</small></div>
+    {% endif %}
+
+    <div class="actions">
+      {% if b.status == 'requested' and responder %}
+        <form method="post" action="{{ url_for('bookings.action', booking_id=b.id) }}">{{ m.csrf() }}
+          <button class="btn" name="action" value="accept">Accept</button>
+          <button class="btn btn-ghost" name="action" value="decline">Decline</button></form>
+      {% elif b.status == 'requested' and role != 'admin' %}
+        <p class="muted">Waiting for {{ (b.traveler_name if role == 'sender' else b.sender_name)|first_name }} to respond.</p>
+      {% endif %}
+      {% if b.status == 'accepted' and role == 'traveler' %}
+        <form method="post" action="{{ url_for('bookings.action', booking_id=b.id) }}">{{ m.csrf() }}
+          <label class="check"><input type="checkbox" required> I opened and inspected the item and it matches the description.</label>
+          <button class="btn" name="action" value="pickup">Mark as picked up</button></form>
+      {% endif %}
+      {% if b.status == 'picked_up' and role == 'traveler' %}
+        <form method="post" action="{{ url_for('bookings.action', booking_id=b.id) }}" class="deliver">{{ m.csrf() }}
+          <input name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4-digit code" required>
+          <button class="btn" name="action" value="deliver">Confirm delivery</button></form>
+      {% endif %}
+      {% if b.status in ('requested','accepted','picked_up') and role != 'admin' %}
+        <details class="danger"><summary>Cancel booking</summary>
+          <form method="post" action="{{ url_for('bookings.action', booking_id=b.id) }}">{{ m.csrf() }}
+            <input name="reason" maxlength="300" placeholder="Reason{% if b.status != 'requested' %} (required){% endif %}">
+            <button class="btn btn-ghost btn-sm" name="action" value="cancel">Cancel booking</button></form></details>
+      {% endif %}
+    </div>
+
+    {% if b.status == 'delivered' and role != 'admin' %}
+      {% if my_review %}
+        <p class="muted">You rated this {{ '★' * my_review.rating }}. Thanks!</p>
+      {% else %}
+        <form method="post" action="{{ url_for('bookings.review', booking_id=b.id) }}" class="review-form">{{ m.csrf() }}
+          <h3>Rate {{ (b.traveler_name if role == 'sender' else b.sender_name)|first_name }}</h3>
+          <div class="rating">{% for i in range(5, 0, -1) %}<input type="radio" name="rating" value="{{ i }}" id="r{{ i }}" required><label for="r{{ i }}">★</label>{% endfor %}</div>
+          <input name="comment" maxlength="500" placeholder="How did it go?">
+          <button class="btn btn-sm">Submit review</button></form>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  <section class="card chat" id="chat">
+    <h2>Messages</h2>
+    <div class="thread">
+      {% for msg in msgs %}
+        {% if msg.user_id is none %}<div class="sys">{{ msg.body }} <small>{{ msg.created_at[:16] }}</small></div>
+        {% else %}<div class="bubble {% if msg.user_id == g.user.id %}mine{% endif %}"><b>{{ msg.name|first_name }}</b> {{ msg.body }}<small>{{ msg.created_at[:16] }} UTC</small></div>{% endif %}
+      {% endfor %}
+    </div>
+    {% if role != 'admin' and b.status not in ('declined','cancelled') %}
+    <form method="post" action="{{ url_for('bookings.message', booking_id=b.id) }}" class="composer">{{ m.csrf() }}
+      <input name="body" maxlength="1000" placeholder="Write a message…" required autocomplete="off">
+      <button class="btn">Send</button></form>
+    {% endif %}
+    {% if role != 'admin' %}
+    <details class="danger"><summary>Report a problem</summary>
+      <form method="post" action="{{ url_for('bookings.report', booking_id=b.id) }}">{{ m.csrf() }}
+        <textarea name="reason" rows="2" maxlength="1000" placeholder="What happened?" required></textarea>
+        <button class="btn btn-ghost btn-sm">Send report</button></form></details>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

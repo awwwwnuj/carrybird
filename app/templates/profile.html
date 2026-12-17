@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Profile · CarryBird{% endblock %}
+{% block content %}
+<section class="auth card">
+  <h1>Your profile</h1>
+  <p class="muted">📱 {{ g.user.phone }} <span class="badge badge-verified">verified</span>
+    · {% if rating.avg %}★ {{ rating.avg }} ({{ rating.n }}){% else %}No reviews yet{% endif %} · {{ completed }} completed
+    · <a href="{{ url_for('main.public_profile', user_id=g.user.id) }}">Public view</a></p>
+  <form method="post">
+    {{ m.csrf() }}
+    <label class="field"><span>Full name</span><input name="name" value="{{ g.user.name }}" required maxlength="80"></label>
+    <label class="field"><span>Home city</span><input name="city" value="{{ g.user.city or '' }}" maxlength="80"></label>
+    <label class="field"><span>Email</span><input name="email" type="email" value="{{ g.user.email or '' }}" maxlength="120"></label>
+    <button class="btn">Save</button>
+  </form>
+</section>
+{% endblock %}

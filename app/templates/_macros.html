@@ -1,0 +1,68 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endmacro %}
+
+{% macro airport_input(name, label, value='', required=False) %}
+<label class="field">
+  <span>{{ label }}</span>
+  <input name="{{ name }}" list="airports" placeholder="City or code, e.g. Delhi (DEL)" autocomplete="off"
+         value="{{ (value|airport) if value and value|length == 3 else (value or '') }}" {% if required %}required{% endif %}>
+</label>
+{% endmacro %}
+
+{% macro badge(status) %}
+{% set labels = {'pending':'Verification pending','verified':'Verified','rejected':'Rejected','cancelled':'Cancelled',
+                 'open':'Open','matched':'Matched','closed':'Closed','requested':'Requested','accepted':'Accepted',
+                 'declined':'Declined','picked_up':'In transit','delivered':'Delivered'} %}
+<span class="badge badge-{{ status }}">{{ labels.get(status, status) }}</span>
+{% endmacro %}
+
+{% macro route(from_code, to_code) %}
+<span class="route"><b>{{ from_code|city }}</b> <small>{{ from_code }}</small> <span class="arrow">✈</span> <b>{{ to_code|city }}</b> <small>{{ to_code }}</small></span>
+{% endmacro %}
+
+{% macro trip_card(t) %}
+<a class="card trip-card" href="{{ url_for('trips.detail', trip_id=t.id) }}">
+  <div class="card-top">
+    {{ route(t.from_code, t.to_code) }}
+    <span class="badge badge-verified">✓ Ticket verified</span>
+  </div>
+  <div class="meta">
+    <span>📅 {{ t.depart_date|nice_date }}</span>
+    {% if t.airline %}<span>🛫 {{ t.airline }}</span>{% endif %}
+    <span>🧳 {{ '%.1f'|format(t.free_kg) }} kg free</span>
+    {% if t.price_per_kg %}<span>💰 {{ t.price_per_kg|money }}/kg</span>{% endif %}
+  </div>
+  <div class="chips">{% for c in t.categories.split(',') %}<span class="chip">{{ c|cat }}</span>{% endfor %}</div>
+  <div class="who">
+    <span class="avatar">{{ (t.traveler_name or '?')[0] }}</span>{{ t.traveler_name|first_name }}
+    {% if t.rating %}<span class="stars">★ {{ t.rating }} ({{ t.n_reviews }})</span>{% else %}<span class="muted">New traveller</span>{% endif %}
+  </div>
+</a>
+{% endmacro %}
+
+{% macro parcel_card(p) %}
+<a class="card" href="{{ url_for('parcels.detail', parcel_id=p.id) }}">
+  <div class="card-top">{{ route(p.from_code, p.to_code) }} {{ badge(p.status) }}</div>
+  <h3>{{ p.title }}</h3>
+  <div class="meta">
+    <span class="chip">{{ p.category|cat }}</span>
+    <span>⚖️ {{ p.weight_kg }} kg</span>
+    {% if p.needed_by %}<span>⏰ by {{ p.needed_by|nice_date }}</span>{% endif %}
+    {% if p.reward %}<span>💰 {{ p.reward|money }} offered</span>{% endif %}
+  </div>
+</a>
+{% endmacro %}
+
+{% macro declaration(kind) %}
+<details class="rules">
+  <summary>Prohibited items</summary>
+  <ul>{% for r in PROHIBITED %}<li>{{ r }}</li>{% endfor %}</ul>
+</details>
+<label class="check">
+  <input type="checkbox" name="declare" value="1" required>
+  {% if kind == 'traveler' %}
+  I'm the passenger on this ticket. I'll inspect every item before accepting it, and I'll comply with airline and customs rules.
+  {% else %}
+  This item is legal, not on the prohibited list, and I'll let the traveller open and inspect it at hand-off.
+  {% endif %}
+</label>
+{% endmacro %}

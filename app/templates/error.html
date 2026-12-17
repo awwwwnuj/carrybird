@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · CarryBird{% endblock %}
+{% block content %}
+<section class="empty big">
+  <div class="emoji">🪶</div>
+  <h1>{{ {400:'Something was off', 403:'Not allowed', 404:'Not found', 413:'File too large'}.get(code, 'Oops') }}</h1>
+  <p class="muted">{{ message }}</p>
+  <a class="btn" href="{{ url_for('main.index') }}">Back home</a>
+</section>
+{% endblock %}

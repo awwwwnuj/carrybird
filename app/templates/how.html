@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}How it works · CarryBird{% endblock %}
+{% block content %}
+<article class="prose">
+  <h1>How CarryBird works</h1>
+  <h2>For travellers 🧳</h2>
+  <ol>
+    <li>Sign in with your phone number (one-time code on WhatsApp or SMS).</li>
+    <li>List your trip: route, date, how many kg you can spare, what kinds of items you'll carry, and your price.</li>
+    <li>Upload your e-ticket or boarding pass. A CarryBird verifier checks that the name, route and date match. Your ticket is never shown to other users.</li>
+    <li>Once verified, senders on your route can request you, and you can offer to carry items they've posted.</li>
+    <li>Meet the sender, <b>open and inspect the item</b>, and mark it picked up. Refuse anything you're unsure about.</li>
+    <li>At the destination, the recipient gives you a 4-digit handover code. Enter it to complete the delivery.</li>
+  </ol>
+  <h2>For senders 📦</h2>
+  <ol>
+    <li>Search for verified travellers on your route, or post your item and let travellers come to you.</li>
+    <li>Send a request with item details and what you'll pay. Phone numbers are shared only once both of you agree.</li>
+    <li>Share the 4-digit handover code (shown on your booking) with the recipient only.</li>
+    <li>Rate your traveller after delivery.</li>
+  </ol>
+  <h2 id="rules">Community rules &amp; prohibited items</h2>
+  <p>Travellers are legally responsible for what's in their luggage. Every item must be inspectable, and travellers may refuse anything.</p>
+  <ul>{% for r in PROHIBITED %}<li>{{ r }}</li>{% endfor %}</ul>
+  <p>Electronics with batteries should travel in cabin baggage. Declare items at customs where required. Be honest about value. Breaking these rules gets your account suspended.</p>
+  <h2>Payments</h2>
+  <p>In this early version, sender and traveller settle the agreed amount directly. We recommend paying after delivery.</p>
+</article>
+{% endblock %}

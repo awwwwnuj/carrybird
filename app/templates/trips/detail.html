@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ trip.from_code }} → {{ trip.to_code }} · CarryBird{% endblock %}
+{% block content %}
+<div class="detail">
+  <section class="card">
+    <div class="card-top">{{ m.route(trip.from_code, trip.to_code) }} {{ m.badge(trip.status) }}</div>
+    <h1 class="h-date">{{ trip.depart_date|nice_date }}</h1>
+    <div class="meta">
+      {% if trip.airline %}<span>🛫 {{ trip.airline }}{% if is_owner and trip.flight_no %} · {{ trip.flight_no }}{% endif %}</span>{% endif %}
+      <span>🧳 {{ '%.1f'|format(free_kg) }} of {{ trip.capacity_kg }} kg free</span>
+      {% if trip.price_per_kg %}<span>💰 {{ trip.price_per_kg|money }} / kg</span>{% endif %}
+    </div>
+    <div class="chips">{% for c in trip.categories.split(',') %}<span class="chip">{{ c|cat }}</span>{% endfor %}</div>
+    {% if trip.notes %}<p class="note">“{{ trip.notes }}”</p>{% endif %}
+    <a class="who" href="{{ url_for('main.public_profile', user_id=trip.user_id) }}">
+      <span class="avatar">{{ (trip.traveler_name or '?')[0] }}</span>{{ trip.traveler_name|first_name }}
+      {% if rating.avg %}<span class="stars">★ {{ rating.avg }} ({{ rating.n }})</span>{% else %}<span class="muted">New traveller</span>{% endif %}
+      <span class="badge badge-verified">📱 phone verified</span>
+      {% if trip.status == 'verified' %}<span class="badge badge-verified">🎫 ticket verified</span>{% endif %}
+    </a>
+
+    {% if is_owner %}
+      {% if trip.status == 'pending' %}
+        <div class="flash flash-info">⏳ Our team is reviewing your ticket. You'll be live as soon as it's approved.</div>
+      {% elif trip.status == 'rejected' %}
+        <div class="flash flash-error">Verification failed: {{ trip.review_note }}. Please <a href="{{ url_for('trips.new') }}">submit again</a> with a clear ticket.</div>
+      {% endif %}
+      <p class="muted small">Ticket on file: <a href="{{ url_for('trips.ticket', trip_id=trip.id) }}" target="_blank">{{ trip.ticket_name }}</a>
+        {% if trip.pnr %} · PNR {{ trip.pnr }}{% endif %}</p>
+      {% if trip.status in ('pending', 'verified') %}
+      <form method="post" action="{{ url_for('trips.cancel', trip_id=trip.id) }}" onsubmit="return confirm('Cancel this trip?')">
+        {{ m.csrf() }}<button class="btn btn-ghost btn-sm">Cancel trip</button></form>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  {% if is_owner %}
+  <section class="card">
+    <h2>Requests on this trip</h2>
+    {% for b in bookings %}
+      <a class="row" href="{{ url_for('bookings.detail', booking_id=b.id) }}">
+        <span><b>{{ b.title }}</b> · {{ b.category|cat }} · {{ b.weight_kg }} kg{% if b.price %} · {{ b.price|money }}{% endif %}<br>
+          <small class="muted">from {{ b.sender_name|first_name }}</small></span>{{ m.badge(b.status) }}</a>
+    {% else %}
+      <p class="muted">No requests yet. <a href="{{ url_for('parcels.browse', **{'from': trip.from_code, 'to': trip.to_code}) }}">Browse items on this route</a> and offer to carry them.</p>
+    {% endfor %}
+  </section>
+  {% elif trip.status == 'verified' %}
+  <section class="card" id="request">
+    <h2>Ask {{ trip.traveler_name|first_name }} to carry your item</h2>
+    {% if not g.user %}
+      <p class="muted">Sign in with your phone number to send a request.</p>
+      <a class="btn" href="{{ url_for('auth.login', next=request.path) }}">Sign in to request</a>
+    {% else %}
+    <form method="post" action="{{ url_for('trips.request_carry', trip_id=trip.id) }}">
+      {{ m.csrf() }}
+      {% if my_parcels %}
+      <label class="field"><span>Use one of your posted items</span>
+        <select name="parcel_id" onchange="document.getElementById('newitem').hidden = !!this.value">
+          <option value="">Describe a new item ↓</option>
+          {% for p in my_parcels %}<option value="{{ p.id }}">{{ p.title }} ({{ p.weight_kg }} kg)</option>{% endfor %}
+        </select></label>
+      {% endif %}
+      <div id="newitem">
+        <div class="two-col">
+          <label class="field"><span>What is it?</span><input name="title" maxlength="100" placeholder="Passport in an envelope"></label>
+          <label class="field"><span>Category</span><select name="category">
+            {% for c in trip.categories.split(',') %}<option value="{{ c }}">{{ c|cat }}</option>{% endfor %}</select></label>
+        </div>
+        <div class="three-col">
+          <label class="field"><span>Weight (kg)</span><input type="number" name="weight_kg" step="0.05" min="0.05" max="{{ free_kg }}"></label>
+          <label class="field"><span>Declared value ({{ CUR }})</span><input type="number" name="declared_value" min="0"></label>
+          <label class="field"><span>You'll pay ({{ CUR }})</span><input type="number" name="reward" min="0" placeholder="{{ 'e.g. %d'|format(trip.price_per_kg) if trip.price_per_kg else '' }}"></label>
+        </div>
+        <label class="field"><span>Description</span><textarea name="description" rows="2" maxlength="1000" placeholder="Size, packaging, anything the traveller should know"></textarea></label>
+        <label class="field"><span>Needed by <em>(optional)</em></span><input type="date" name="needed_by" min="{{ trip.depart_date }}"></label>
+      </div>
+      <label class="field"><span>Message to {{ trip.traveler_name|first_name }}</span><textarea name="message" rows="2" maxlength="500" placeholder="Hi! I can drop it off near the airport…"></textarea></label>
+      {{ m.declaration('sender') }}
+      <button class="btn btn-lg">Send request</button>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

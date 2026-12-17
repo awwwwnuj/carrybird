@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow">Peer-to-peer delivery, by air</span>
+    <h1>Someone's already flying there.<br><span class="accent">Send it with them.</span></h1>
+    <p class="lead">Passports, documents, a new phone for mum, the charger you forgot. CarryBird matches you with
+      <b>ticket-verified travellers</b> on your route. Faster than courier, and far more personal.</p>
+    <form class="search-box" action="{{ url_for('main.search') }}">
+      {{ m.airport_input('from', 'From') }}
+      {{ m.airport_input('to', 'To') }}
+      <label class="field"><span>Leaving on or after</span><input type="date" name="date" min="{{ today }}"></label>
+      <button class="btn btn-lg">Find travellers</button>
+    </form>
+  </div>
+  <div class="hero-cards">
+    <a class="role-card" href="{{ url_for('trips.new') }}">
+      <span class="role-emoji">🧳</span>
+      <h3>I'm travelling</h3>
+      <p>List your flight, upload your ticket, and earn from spare luggage space.</p>
+      <span class="go">List my trip →</span>
+    </a>
+    <a class="role-card alt" href="{{ url_for('parcels.new') }}">
+      <span class="role-emoji">📦</span>
+      <h3>I want to send something</h3>
+      <p>Describe your item and route. Request a verified traveller or let them come to you.</p>
+      <span class="go">Send an item →</span>
+    </a>
+  </div>
+</section>
+
+<section class="stats">
+  <div><b>{{ stats.trips }}</b><span>upcoming verified trips</span></div>
+  <div><b>{{ stats.parcels }}</b><span>items waiting for a traveller</span></div>
+  <div><b>{{ stats.delivered }}</b><span>deliveries completed</span></div>
+</section>
+
+<section>
+  <div class="section-head"><h2>Upcoming verified trips</h2><a href="{{ url_for('main.search') }}">See all →</a></div>
+  {% if recent %}
+    <div class="grid">{% for t in recent %}{{ m.trip_card(t) }}{% endfor %}</div>
+  {% else %}
+    <div class="empty"><p>No trips listed yet. <a href="{{ url_for('trips.new') }}">Be the first traveller</a>.</p></div>
+  {% endif %}
+</section>
+
+<section class="steps">
+  <h2>How CarryBird works</h2>
+  <ol>
+    <li><b>Verify your phone</b><span>Sign in with a one-time code on WhatsApp or SMS.</span></li>
+    <li><b>Travellers upload a ticket</b><span>Our team checks every ticket before the trip goes live.</span></li>
+    <li><b>Match &amp; agree</b><span>Request a traveller, or accept an offer. Numbers are shared only after both agree.</span></li>
+    <li><b>Inspect &amp; hand over</b><span>The traveller checks the item. The recipient gives a 4-digit code on delivery.</span></li>
+  </ol>
+</section>
+{% endblock %}
