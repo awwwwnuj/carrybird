@@ -4,14 +4,14 @@
 {% block content %}
 <section class="auth card">
   <h1>Your profile</h1>
-  <p class="muted">📱 {{ g.user.phone }} <span class="badge badge-verified">verified</span>
+  <p class="muted">✉️ {{ g.user.email }} <span class="badge badge-verified">verified</span>
     · {% if rating.avg %}★ {{ rating.avg }} ({{ rating.n }}){% else %}No reviews yet{% endif %} · {{ completed }} completed
     · <a href="{{ url_for('main.public_profile', user_id=g.user.id) }}">Public view</a></p>
   <form method="post">
     {{ m.csrf() }}
     <label class="field"><span>Full name</span><input name="name" value="{{ g.user.name }}" required maxlength="80"></label>
     <label class="field"><span>Home city</span><input name="city" value="{{ g.user.city or '' }}" maxlength="80"></label>
-    <label class="field"><span>Email</span><input name="email" type="email" value="{{ g.user.email or '' }}" maxlength="120"></label>
+    <label class="field"><span>Mobile / WhatsApp <em>(optional, shared only after a booking is accepted)</em></span><input name="phone" type="tel" value="{{ g.user.phone or '' }}" placeholder="+91 98765 43210"></label>
     <button class="btn">Save</button>
   </form>
 </section>

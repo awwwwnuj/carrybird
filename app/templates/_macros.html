@@ -1,3 +1,9 @@
+{% macro contact(email, phone) %}
+<a href="mailto:{{ email }}">{{ email }}</a>
+{% if phone %}<a href="tel:{{ phone }}">{{ phone }}</a>
+<a href="https://wa.me/{{ phone|replace('+','') }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+{% endmacro %}
+
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endmacro %}
 
 {% macro airport_input(name, label, value='', required=False) %}

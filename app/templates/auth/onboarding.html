@@ -3,15 +3,16 @@
 {% block title %}Welcome · CarryBird{% endblock %}
 {% block content %}
 <section class="auth card">
-  <span class="eyebrow">Phone verified ✓</span>
+  <span class="eyebrow">Email verified ✓</span>
   <h1>Welcome to CarryBird</h1>
   <p class="muted">Use your name as it appears on your passport or ticket. We check it against tickets during verification.</p>
   <form method="post">
     {{ m.csrf() }}
     <input type="hidden" name="next" value="{{ next or '' }}">
-    <label class="field"><span>Full name</span><input name="name" required minlength="2" maxlength="80" value="{{ request.form.name or '' }}" autofocus></label>
+    <label class="field"><span>Full name</span><input name="name" required minlength="2" maxlength="80" value="{{ request.form.name or suggested_name or '' }}" autofocus></label>
+    <label class="field"><span>Mobile / WhatsApp <em>(optional, shared only after you agree a booking)</em></span>
+      <input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210" value="{{ request.form.phone or '' }}"></label>
     <label class="field"><span>Home city <em>(optional)</em></span><input name="city" maxlength="80" value="{{ request.form.city or '' }}"></label>
-    <label class="field"><span>Email <em>(optional)</em></span><input name="email" type="email" maxlength="120" value="{{ request.form.email or '' }}"></label>
     <details class="rules"><summary>Community rules</summary><ul>{% for r in PROHIBITED %}<li>No {{ r[0]|lower }}{{ r[1:] }}</li>{% endfor %}</ul></details>
     <label class="check"><input type="checkbox" name="agree" value="1" required> I'll follow the community rules and never carry or send items that can't be inspected.</label>
     <button class="btn btn-lg btn-block">Continue</button>

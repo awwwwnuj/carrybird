@@ -3,8 +3,8 @@
 {% block title %}Enter code · CarryBird{% endblock %}
 {% block content %}
 <section class="auth card">
-  <h1>Enter your code</h1>
-  <p class="muted">We sent a 6-digit code to <b>{{ phone }}</b>{% if channel %} via {{ 'WhatsApp' if channel == 'whatsapp' else 'SMS' }}{% endif %}. It expires in 5 minutes.</p>
+  <h1>Check your email</h1>
+  <p class="muted">We sent a 6-digit code to <b>{{ email }}</b>. It expires in 10 minutes. Check spam if you don't see it.</p>
   <form method="post">
     {{ m.csrf() }}
     <input type="hidden" name="next" value="{{ next or '' }}">
@@ -16,10 +16,8 @@
     {{ m.csrf() }}
     <input type="hidden" name="resend" value="1">
     <input type="hidden" name="next" value="{{ next or '' }}">
-    Didn't get it?
-    {% if wa_enabled %}<button class="linkish" name="channel" value="whatsapp">Resend on WhatsApp</button> ·{% endif %}
-    <button class="linkish" name="channel" value="sms">{{ 'Send by SMS' if wa_enabled else 'Resend code' }}</button> ·
-    <a href="{{ url_for('auth.login') }}">Change number</a>
+    Didn't get it? <button class="linkish">Resend code</button> ·
+    <a href="{{ url_for('auth.login') }}">Use a different email</a>
   </form>
 </section>
 {% endblock %}

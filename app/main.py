@@ -1,7 +1,7 @@
 from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 
 from .db import execute, query
-from .util import airport_code, completed_count, login_required, user_rating
+from .util import airport_code, completed_count, login_required, normalize_phone, user_rating
 
 bp = Blueprint("main", __name__)
 
@@ -74,12 +74,16 @@ def dashboard():
 def profile():
     if request.method == "POST":
         name = (request.form.get("name") or "").strip()[:80]
+        raw_phone = (request.form.get("phone") or "").strip()
+        phone = normalize_phone(raw_phone) if raw_phone else None
         if len(name) < 2:
             flash("Name is required.", "error")
+        elif raw_phone and not phone:
+            flash("That phone number doesn't look right. Include the country code, e.g. +91 98765 43210.", "error")
         else:
-            execute("UPDATE users SET name = ?, city = ?, email = ? WHERE id = ?",
-                    (name, (request.form.get("city") or "").strip()[:80],
-                     (request.form.get("email") or "").strip()[:120] or None, g.user["id"]))
+            # Email is the verified sign-in identity, so it isn't editable here.
+            execute("UPDATE users SET name = ?, city = ?, phone = ? WHERE id = ?",
+                    (name, (request.form.get("city") or "").strip()[:80], phone, g.user["id"]))
             flash("Profile updated.", "success")
             return redirect(url_for("main.profile"))
     return render_template("profile.html", rating=user_rating(g.user["id"]),

@@ -1,25 +1,25 @@
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    phone TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL UNIQUE,               -- verified (email code or Google)
+    google_sub TEXT UNIQUE,                   -- Google account id, if they used Google sign-in
     name TEXT,
-    email TEXT,
+    phone TEXT,                               -- optional, NOT verified; shared only after a booking is accepted
     city TEXT,
     is_admin INTEGER NOT NULL DEFAULT 0,
     is_blocked INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE TABLE IF NOT EXISTS otp_codes (
+CREATE TABLE IF NOT EXISTS login_codes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    phone TEXT NOT NULL,
+    email TEXT NOT NULL,
     code_hash TEXT NOT NULL,
-    channel TEXT NOT NULL,
     expires_at TEXT NOT NULL,
     attempts INTEGER NOT NULL DEFAULT 0,
     consumed INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
-CREATE INDEX IF NOT EXISTS idx_otp_phone ON otp_codes(phone, created_at);
+CREATE INDEX IF NOT EXISTS idx_login_codes_email ON login_codes(email, created_at);
 
 -- A traveller's listed journey. Only 'verified' trips are visible to senders.
 CREATE TABLE IF NOT EXISTS trips (

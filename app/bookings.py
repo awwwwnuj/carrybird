@@ -93,8 +93,8 @@ def create_booking(trip, parcel, initiated_by, note=""):
 def _load(booking_id):
     b = query("""SELECT b.*, p.title, p.category, p.description, p.weight_kg, p.declared_value, p.needed_by,
                         t.from_code, t.to_code, t.depart_date, t.airline, t.flight_no, t.capacity_kg,
-                        s.name AS sender_name, s.phone AS sender_phone,
-                        tr.name AS traveler_name, tr.phone AS traveler_phone
+                        s.name AS sender_name, s.phone AS sender_phone, s.email AS sender_email,
+                        tr.name AS traveler_name, tr.phone AS traveler_phone, tr.email AS traveler_email
                  FROM bookings b JOIN parcels p ON p.id = b.parcel_id JOIN trips t ON t.id = b.trip_id
                  JOIN users s ON s.id = b.sender_id JOIN users tr ON tr.id = b.traveler_id
                  WHERE b.id = ?""", (booking_id,), one=True)
@@ -158,7 +158,7 @@ def action(booking_id):
                        (b["parcel_id"], booking_id)):
             execute("UPDATE bookings SET status = 'cancelled', updated_at = datetime('now') WHERE id = ?", (o["id"],))
             add_system_message(o["id"], "This item was matched with another traveller.")
-        flash("Accepted! You can now see each other's phone number.", "success")
+        flash("Accepted! You can now see each other's contact details.", "success")
     elif act == "decline" and b["status"] == "requested" and responder_is_me:
         set_status("declined", "%s declined the request." % name)
         flash("Request declined.", "info")

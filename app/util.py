@@ -40,14 +40,26 @@ def normalize_phone(raw):
     if not s.startswith("+"):
         s = s.lstrip("0")
         if len(s) == 10:
-            s = "+" + current_app.config["DEFAULT_COUNTRY_CODE"] + s
+            s = "+" + current_app.config.get("DEFAULT_COUNTRY_CODE", "91") + s
         else:
             s = "+" + s
     return s if re.fullmatch(r"\+[1-9]\d{7,14}", s) else None
 
 
-def mask_phone(p):
-    return p[:3] + " ••••• " + p[-3:] if p and len(p) > 6 else p
+def normalize_email(raw):
+    """Lower-cased email if it looks valid, else None."""
+    e = (raw or "").strip().lower()
+    if len(e) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", e):
+        return None
+    return e
+
+
+def mask_email(e):
+    """a••••@gmail.com"""
+    if not e or "@" not in e:
+        return e
+    local, domain = e.split("@", 1)
+    return local[:1] + "••••" + "@" + domain
 
 
 def airport_code(raw):

@@ -14,7 +14,7 @@
       {% if p.reward %}<span>💰 {{ p.reward|money }} offered</span>{% endif %}
     </div>
     {% if p.description %}<p class="note">{{ p.description }}</p>{% endif %}
-    <p class="muted small">Posted by {{ p.sender_name|first_name }} · 📱 phone verified</p>
+    <p class="muted small">Posted by {{ p.sender_name|first_name }} · ✉️ email verified</p>
     {% if is_owner and p.status == 'open' %}
       <form method="post" action="{{ url_for('parcels.close', parcel_id=p.id) }}" onsubmit="return confirm('Withdraw this item?')">
         {{ m.csrf() }}<button class="btn btn-ghost btn-sm">Withdraw listing</button></form>

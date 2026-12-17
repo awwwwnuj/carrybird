@@ -16,7 +16,7 @@
     <a class="who" href="{{ url_for('main.public_profile', user_id=trip.user_id) }}">
       <span class="avatar">{{ (trip.traveler_name or '?')[0] }}</span>{{ trip.traveler_name|first_name }}
       {% if rating.avg %}<span class="stars">★ {{ rating.avg }} ({{ rating.n }})</span>{% else %}<span class="muted">New traveller</span>{% endif %}
-      <span class="badge badge-verified">📱 phone verified</span>
+      <span class="badge badge-verified">✉️ email verified</span>
       {% if trip.status == 'verified' %}<span class="badge badge-verified">🎫 ticket verified</span>{% endif %}
     </a>
 
@@ -50,7 +50,7 @@
   <section class="card" id="request">
     <h2>Ask {{ trip.traveler_name|first_name }} to carry your item</h2>
     {% if not g.user %}
-      <p class="muted">Sign in with your phone number to send a request.</p>
+      <p class="muted">Sign in with Google or your email to send a request.</p>
       <a class="btn" href="{{ url_for('auth.login', next=request.path) }}">Sign in to request</a>
     {% else %}
     <form method="post" action="{{ url_for('trips.request_carry', trip_id=trip.id) }}">

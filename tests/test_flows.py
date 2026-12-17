@@ -22,12 +22,12 @@ class FlowTest(unittest.TestCase):
             "TESTING": True, "SECRET_KEY": "test",
             "DATABASE": os.path.join(self.tmp, "t.sqlite"),
             "UPLOAD_DIR": os.path.join(self.tmp, "up"),
-            "ADMIN_PHONES": {"+919000000000"},
+            "ADMIN_EMAILS": {"u9000000000@example.com"},
             "SESSION_COOKIE_SECURE": False,
         })
         os.makedirs(self.app.config["UPLOAD_DIR"], exist_ok=True)
         self.codes = {}
-        patcher = mock.patch.object(otp_mod, "_deliver", side_effect=lambda p, c, ch: self.codes.__setitem__(p, c))
+        patcher = mock.patch.object(otp_mod, "_deliver", side_effect=lambda e, c: self.codes.__setitem__(e, c))
         patcher.start()
         self.addCleanup(patcher.stop)
         self.addCleanup(shutil.rmtree, self.tmp)
@@ -43,14 +43,15 @@ class FlowTest(unittest.TestCase):
         data["csrf_token"] = self.csrf(c)
         return c.post(url, data=data, **kw)
 
-    def login(self, phone, name):
+    def login(self, uid, name, phone=""):
+        """Sign in by email code as u<uid>@example.com and finish onboarding."""
         c = self.app.test_client()
-        r = self.post(c, "/login", {"phone": phone, "channel": "whatsapp"})
+        email = "u%s@example.com" % uid
+        r = self.post(c, "/login", {"email": email.upper()})  # case-insensitive
         self.assertEqual(r.status_code, 302, r.data[:500])
-        e164 = "+91" + phone if not phone.startswith("+") else phone
-        r = self.post(c, "/verify", {"code": self.codes[e164]})
+        r = self.post(c, "/verify", {"code": self.codes[email]})
         self.assertIn("/welcome", r.headers["Location"])
-        r = self.post(c, "/welcome", {"name": name, "agree": "1"})
+        r = self.post(c, "/welcome", {"name": name, "phone": phone, "agree": "1"})
         self.assertEqual(r.status_code, 302)
         return c
 
@@ -69,25 +70,26 @@ class FlowTest(unittest.TestCase):
     def test_csrf_required(self):
         c = self.app.test_client()
         c.get("/")
-        self.assertEqual(c.post("/login", data={"phone": "9876543210"}).status_code, 400)
+        self.assertEqual(c.post("/login", data={"email": "a@example.com"}).status_code, 400)
 
     def test_wrong_otp_and_lockout(self):
         c = self.app.test_client()
-        self.post(c, "/login", {"phone": "9876543210"})
+        self.post(c, "/login", {"email": "a@example.com"})
         for _ in range(5):
-            r = self.post(c, "/verify", {"code": "000000" if self.codes["+919876543210"] != "000000" else "111111"})
+            r = self.post(c, "/verify", {"code": "000000" if self.codes["a@example.com"] != "000000" else "111111"})
             self.assertEqual(r.status_code, 400)
-        r = self.post(c, "/verify", {"code": self.codes["+919876543210"]})
+        r = self.post(c, "/verify", {"code": self.codes["a@example.com"]})
         self.assertIn(b"Too many wrong attempts", r.data)
 
     def test_resend_cooldown(self):
         c = self.app.test_client()
-        self.post(c, "/login", {"phone": "9876543210"})
-        r = self.post(c, "/login", {"phone": "9876543210"})
+        self.post(c, "/login", {"email": "a@example.com"})
+        r = self.post(c, "/login", {"email": "a@example.com"})
         self.assertEqual(r.status_code, 429)
+        self.assertEqual(self.post(c, "/login", {"email": "not-an-email"}).status_code, 400)
 
     def test_full_marketplace_flow(self):
-        traveler = self.login("9811111111", "Asha Traveller")
+        traveler = self.login("9811111111", "Asha Traveller", phone="98111 11111")
         sender = self.login("9822222222", "Ravi Sender")
         admin = self.login("9000000000", "Ops Admin")
 
@@ -125,7 +127,8 @@ class FlowTest(unittest.TestCase):
             "declared_value": "0", "message": "Urgent, thanks!", "declare": "1"})
         bid = self.booking_id(r)
         page = sender.get("/bookings/%d" % bid).data
-        self.assertNotIn(b"+919811111111", page)  # traveller phone hidden pre-accept
+        self.assertNotIn(b"u9811111111@example.com", page)  # traveller contact hidden pre-accept
+        self.assertNotIn(b"+919811111111", page)
         self.assertEqual(self.app.test_client().get("/bookings/%d" % bid).status_code, 302)  # anon -> login
         # Sender can't accept their own request
         self.post(sender, "/bookings/%d/action" % bid, {"action": "accept"})
@@ -134,7 +137,8 @@ class FlowTest(unittest.TestCase):
         # Traveller accepts -> phones shared, sender sees handover code
         self.post(traveler, "/bookings/%d/action" % bid, {"action": "accept"})
         page = sender.get("/bookings/%d" % bid).data.decode()
-        self.assertIn("+919811111111", page)
+        self.assertIn("u9811111111@example.com", page)
+        self.assertIn("wa.me/919811111111", page)  # optional phone shared after accept
         code = re.search(r"Handover code</span><b>(\d{4})</b>", page).group(1)
 
         self.post(traveler, "/bookings/%d/message" % bid, {"body": "Meet at T3 at 6pm?"})
@@ -197,38 +201,64 @@ class FlowTest(unittest.TestCase):
         self.post(admin, "/admin/trips/%d" % tid, {"decision": "reject", "note": "Name doesn't match"})
         self.assertIn(b"Name doesn&#39;t match", traveler.get("/trips/%d" % tid).data)
 
-    def test_plivo_sms_request(self):
+    def test_smtp_email_sent(self):
+        self.app.config.update(EMAIL_PROVIDER="smtp", SMTP_HOST="smtp.gmail.com", SMTP_PORT="587",
+                               SMTP_USER="bot@gmail.com", SMTP_PASSWORD="app-pass", SMTP_FROM="CarryBird <bot@gmail.com>")
+        server = mock.MagicMock()
+        server.__enter__.return_value = server
+        with self.app.test_request_context(), mock.patch.object(otp_mod.smtplib, "SMTP", return_value=server) as smtp:
+            otp_mod._send_smtp("x@example.com", "123456")
+        smtp.assert_called_once_with("smtp.gmail.com", 587, timeout=15)
+        server.starttls.assert_called_once()
+        server.login.assert_called_once_with("bot@gmail.com", "app-pass")
+        msg = server.send_message.call_args[0][0]
+        self.assertEqual(msg["To"], "x@example.com")
+        self.assertIn("123456", msg["Subject"])
+
+    def test_google_sign_in(self):
         import json
-        self.app.config.update(PLIVO_AUTH_ID="MAXXXX", PLIVO_AUTH_TOKEN="tok", PLIVO_SRC="14155550123",
-                               OTP_PROVIDER="plivo")
-        sent = {}
+        from app import google_auth
+        self.app.config.update(GOOGLE_CLIENT_ID="cid", GOOGLE_CLIENT_SECRET="csecret")
+        c = self.app.test_client()
+        self.assertIn(b"Continue with Google", c.get("/login").data)
+        r = c.get("/auth/google?next=/items/new")
+        self.assertIn("accounts.google.com", r.headers["Location"])
+        state = re.search(r"state=([^&]+)", r.headers["Location"]).group(1)
 
         class Resp:
+            def __init__(self, d): self.d = d
             def __enter__(self): return self
             def __exit__(self, *a): return False
-            def read(self): return b'{"message": "message(s) queued"}'
+            def read(self): return json.dumps(self.d).encode()
 
         def fake_urlopen(req, timeout=None):
-            sent.update(url=req.full_url, body=json.loads(req.data), auth=req.headers["Authorization"])
-            return Resp()
+            if "token" in req.full_url:
+                return Resp({"access_token": "at"})
+            return Resp({"sub": "g-123", "email": "Asha@Gmail.com", "email_verified": True, "name": "Asha Rao"})
 
-        with self.app.test_request_context(), mock.patch.object(otp_mod.urllib.request, "urlopen", fake_urlopen):
-            otp_mod._send_plivo("+919876543210", "123456")
-        self.assertEqual(sent["url"], "https://api.plivo.com/v1/Account/MAXXXX/Message/")
-        self.assertEqual(sent["body"]["dst"], "919876543210")
-        self.assertEqual(sent["body"]["src"], "14155550123")
-        self.assertIn("123456", sent["body"]["text"])
-        self.assertTrue(sent["auth"].startswith("Basic "))
-        # With WhatsApp unconfigured, login offers SMS only
-        page = self.app.test_client().get("/login").data
-        self.assertNotIn(b'value="whatsapp"', page)
+        # Wrong state is rejected
+        with mock.patch.object(google_auth.urllib.request, "urlopen", fake_urlopen):
+            r = c.get("/auth/google/callback?code=abc&state=forged")
+        self.assertIn("/login", r.headers["Location"])
+        r = c.get("/auth/google?next=/items/new")
+        state = re.search(r"state=([^&]+)", r.headers["Location"]).group(1)
+        with mock.patch.object(google_auth.urllib.request, "urlopen", fake_urlopen):
+            r = c.get("/auth/google/callback?code=abc&state=" + state)
+        self.assertIn("/welcome", r.headers["Location"])
+        self.assertIn(b"Asha Rao", c.get(r.headers["Location"]).data)  # name prefilled from Google
+        # Same email via code later -> same account
+        c2 = self.app.test_client()
+        self.post(c2, "/login", {"email": "asha@gmail.com"})
+        self.post(c2, "/verify", {"code": self.codes["asha@gmail.com"]})
+        with c.session_transaction() as s1, c2.session_transaction() as s2:
+            self.assertEqual(s1["uid"], s2["uid"])
 
     def test_failed_delivery_does_not_block_retry(self):
         c = self.app.test_client()
         with mock.patch.object(otp_mod, "_deliver", side_effect=otp_mod.OTPError("provider down")):
-            r = self.post(c, "/login", {"phone": "9876543210"})
+            r = self.post(c, "/login", {"email": "a@example.com"})
             self.assertIn(b"provider down", r.data)
-        r = self.post(c, "/login", {"phone": "9876543210"})  # immediate retry is allowed
+        r = self.post(c, "/login", {"email": "a@example.com"})  # immediate retry is allowed
         self.assertEqual(r.status_code, 302)
 
     def test_pages_render(self):

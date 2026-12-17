@@ -21,22 +21,28 @@ services:
         value: /var/data/carrybird.sqlite
       - key: UPLOAD_DIR
         value: /var/data/uploads
-      - key: DEFAULT_COUNTRY_CODE
-        value: "91"
       - key: CURRENCY
         value: "₹"
-      - key: OTP_PROVIDER
-        value: plivo
+      - key: EMAIL_PROVIDER
+        value: smtp
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
       - key: DEV_SHOW_OTP
         value: "0"
       - key: TRUST_PROXY
         value: "1"
-      - key: PLIVO_SRC
-        value: "12542617869"   # Plivo sender number +1 254 261 7869
       # Filled in by you in the dashboard (never committed):
-      - key: ADMIN_PHONES
+      - key: ADMIN_EMAILS
         sync: false
-      - key: PLIVO_AUTH_ID
+      - key: GOOGLE_CLIENT_ID
         sync: false
-      - key: PLIVO_AUTH_TOKEN
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
         sync: false

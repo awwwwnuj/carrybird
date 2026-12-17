@@ -19,10 +19,10 @@ def seed_demo():
     with open(path, "wb") as f:
         f.write(PDF)
     d = lambda n: (date.today() + timedelta(days=n)).isoformat()
-    people = [("+919810000001", "Priya Sharma", "Delhi"), ("+919810000002", "Arjun Mehta", "Mumbai"),
-              ("+971500000003", "Fatima Khan", "Dubai"), ("+447700900004", "Rohan Iyer", "London"),
-              ("+919810000005", "Neha Gupta", "Bengaluru")]
-    ids = [execute("INSERT INTO users (phone, name, city) VALUES (?,?,?)", p) for p in people]
+    people = [("priya@example.com", "Priya Sharma", "Delhi"), ("arjun@example.com", "Arjun Mehta", "Mumbai"),
+              ("fatima@example.com", "Fatima Khan", "Dubai"), ("rohan@example.com", "Rohan Iyer", "London"),
+              ("neha@example.com", "Neha Gupta", "Bengaluru")]
+    ids = [execute("INSERT INTO users (email, name, city) VALUES (?,?,?)", p) for p in people]
     trips = [(ids[0], "DEL", "DXB", d(4), "Emirates", 6, "documents,electronics,clothing", 700),
              (ids[1], "BOM", "LHR", d(9), "British Airways", 4, "documents,electronics", 1200),
              (ids[2], "DXB", "COK", d(6), "Air India Express", 8, "documents,electronics,durables,food", 500),

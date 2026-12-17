@@ -22,7 +22,7 @@ def queue():
     status = request.args.get("status", "pending")
     if status not in ("pending", "verified", "rejected", "cancelled"):
         status = "pending"
-    trips = query("""SELECT t.*, u.name AS traveler_name, u.phone FROM trips t JOIN users u ON u.id = t.user_id
+    trips = query("""SELECT t.*, u.name AS traveler_name, u.email FROM trips t JOIN users u ON u.id = t.user_id
                      WHERE t.status = ? ORDER BY CASE WHEN ? = 'pending' THEN t.created_at END ASC, t.id DESC
                      LIMIT 200""", (status, status))
     counts = {r["status"]: r["n"] for r in query("SELECT status, COUNT(*) AS n FROM trips GROUP BY status")}
@@ -33,7 +33,7 @@ def queue():
 @bp.route("/trips/<int:trip_id>", methods=["GET", "POST"])
 @admin_required
 def review_trip(trip_id):
-    trip = query("""SELECT t.*, u.name AS traveler_name, u.phone, u.created_at AS user_since,
+    trip = query("""SELECT t.*, u.name AS traveler_name, u.email, u.phone, u.created_at AS user_since,
                     (SELECT COUNT(*) FROM trips x WHERE x.user_id = u.id AND x.status='rejected') AS prior_rejections
                     FROM trips t JOIN users u ON u.id = t.user_id WHERE t.id = ?""", (trip_id,), one=True)
     if not trip:
@@ -73,8 +73,8 @@ def users():
              FROM users u"""
     args = ()
     if q:
-        sql += " WHERE u.phone LIKE ? OR u.name LIKE ?"
-        args = ("%" + q + "%", "%" + q + "%")
+        sql += " WHERE u.email LIKE ? OR u.name LIKE ? OR u.phone LIKE ?"
+        args = ("%" + q + "%",) * 3
     return render_template("admin/users.html", users=query(sql + " ORDER BY u.id DESC LIMIT 200", args), q=q)
 
 

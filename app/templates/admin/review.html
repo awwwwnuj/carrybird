@@ -17,7 +17,7 @@
     <h2>Check the ticket matches</h2>
     <table class="kv">
       <tr><th>Passenger (profile name)</th><td><b>{{ trip.traveler_name }}</b></td></tr>
-      <tr><th>Phone</th><td>{{ trip.phone }} · member since {{ trip.user_since[:10] }}{% if trip.prior_rejections %} · <span class="warn">{{ trip.prior_rejections }} prior rejection(s)</span>{% endif %}</td></tr>
+      <tr><th>Contact</th><td>{{ trip.email }}{% if trip.phone %} · {{ trip.phone }}{% endif %} · member since {{ trip.user_since[:10] }}{% if trip.prior_rejections %} · <span class="warn">{{ trip.prior_rejections }} prior rejection(s)</span>{% endif %}</td></tr>
       <tr><th>Route</th><td>{{ trip.from_code|airport }} → {{ trip.to_code|airport }}</td></tr>
       <tr><th>Date</th><td>{{ trip.depart_date|nice_date }}</td></tr>
       <tr><th>Airline / flight</th><td>{{ trip.airline or '—' }} {{ trip.flight_no or '' }}</td></tr>

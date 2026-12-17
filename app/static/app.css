@@ -241,3 +241,9 @@ details.danger textarea, details.danger input { flex: 1; min-width: 200px; }
 .prose { max-width: 760px; }
 .prose li { margin-bottom: 6px; }
 .footer { border-top: 1px solid var(--line); background: #fff; padding: 22px 0; font-size: .85rem; color: var(--muted); }
+
+/* sign-in */
+.btn-google { background: #fff; color: var(--ink); border: 1px solid #cfd7e3; gap: 10px; }
+.btn-google:hover { background: #f6f8fb; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .85rem; margin: 18px 0; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }

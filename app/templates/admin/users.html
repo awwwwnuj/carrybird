@@ -4,11 +4,11 @@
 {% block content %}
 <h1>Back office</h1>
 {% include "admin/_tabs.html" %}
-<form class="inline-search search-box"><label class="field"><span>Search</span><input name="q" value="{{ q }}" placeholder="Name or phone"></label><button class="btn">Search</button></form>
+<form class="inline-search search-box"><label class="field"><span>Search</span><input name="q" value="{{ q }}" placeholder="Name, email or phone"></label><button class="btn">Search</button></form>
 <div class="table">
   {% for u in users %}
   <div class="row">
-    <span><b>{{ u.name or '(no name yet)' }}</b> {% if u.is_admin %}<span class="pill">admin</span>{% endif %}<br><small class="muted">{{ u.phone }} · joined {{ u.created_at[:10] }}</small></span>
+    <span><b>{{ u.name or '(no name yet)' }}</b> {% if u.is_admin %}<span class="pill">admin</span>{% endif %}<br><small class="muted">{{ u.email }}{% if u.phone %} · {{ u.phone }}{% endif %} · joined {{ u.created_at[:10] }}</small></span>
     <span class="small muted">{{ u.n_trips }} trips · {{ u.n_parcels }} items{% if u.n_reports %} · <span class="warn">{{ u.n_reports }} reports</span>{% endif %}</span>
     {% if u.id != g.user.id %}
     <form method="post" action="{{ url_for('admin.block', user_id=u.id) }}">{{ m.csrf() }}

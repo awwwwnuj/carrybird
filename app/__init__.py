@@ -47,22 +47,19 @@ def create_app(test_config=None):
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=_env_bool("SESSION_COOKIE_SECURE", not debug),
         PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 30,
-        DEFAULT_COUNTRY_CODE=os.environ.get("DEFAULT_COUNTRY_CODE", "91"),
         CURRENCY=os.environ.get("CURRENCY", "₹"),
-        ADMIN_PHONES={p.strip() for p in os.environ.get("ADMIN_PHONES", "").split(",") if p.strip()},
-        OTP_PROVIDER=os.environ.get("OTP_PROVIDER", "console"),
+        ADMIN_EMAILS={e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()},
         DEV_SHOW_OTP=_env_bool("DEV_SHOW_OTP", debug),
-        WHATSAPP_TOKEN=os.environ.get("WHATSAPP_TOKEN"),
-        WHATSAPP_PHONE_NUMBER_ID=os.environ.get("WHATSAPP_PHONE_NUMBER_ID"),
-        WHATSAPP_TEMPLATE=os.environ.get("WHATSAPP_TEMPLATE", "carrybird_otp"),
-        WHATSAPP_TEMPLATE_LANG=os.environ.get("WHATSAPP_TEMPLATE_LANG", "en"),
-        WHATSAPP_API_VERSION=os.environ.get("WHATSAPP_API_VERSION", "v21.0"),
-        PLIVO_AUTH_ID=os.environ.get("PLIVO_AUTH_ID"),
-        PLIVO_AUTH_TOKEN=os.environ.get("PLIVO_AUTH_TOKEN"),
-        PLIVO_SRC=os.environ.get("PLIVO_SRC"),
-        TWILIO_ACCOUNT_SID=os.environ.get("TWILIO_ACCOUNT_SID"),
-        TWILIO_AUTH_TOKEN=os.environ.get("TWILIO_AUTH_TOKEN"),
-        TWILIO_FROM=os.environ.get("TWILIO_FROM"),
+        # Email sign-in codes: "console" (dev) or "smtp"
+        EMAIL_PROVIDER=os.environ.get("EMAIL_PROVIDER", "console"),
+        SMTP_HOST=os.environ.get("SMTP_HOST", "smtp.gmail.com"),
+        SMTP_PORT=os.environ.get("SMTP_PORT", "587"),
+        SMTP_USER=os.environ.get("SMTP_USER"),
+        SMTP_PASSWORD=os.environ.get("SMTP_PASSWORD"),
+        SMTP_FROM=os.environ.get("SMTP_FROM"),
+        # "Continue with Google"
+        GOOGLE_CLIENT_ID=os.environ.get("GOOGLE_CLIENT_ID"),
+        GOOGLE_CLIENT_SECRET=os.environ.get("GOOGLE_CLIENT_SECRET"),
     )
     if test_config:
         app.config.update(test_config)
@@ -112,9 +109,7 @@ def create_app(test_config=None):
             "PROHIBITED": PROHIBITED,
             "CUR": app.config["CURRENCY"],
             "today": date.today().isoformat(),
-            # Offer WhatsApp only when it can actually be delivered (or in console/dev mode).
-            "wa_enabled": bool(app.config.get("WHATSAPP_TOKEN") and app.config.get("WHATSAPP_PHONE_NUMBER_ID"))
-                          or app.config["OTP_PROVIDER"] == "console",
+            "google_enabled": bool(app.config.get("GOOGLE_CLIENT_ID") and app.config.get("GOOGLE_CLIENT_SECRET")),
         }
 
     app.jinja_env.filters["airport"] = airport_label

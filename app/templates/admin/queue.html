@@ -14,7 +14,7 @@
 <div class="table">
   {% for t in trips %}
   <a class="row" href="{{ url_for('admin.review_trip', trip_id=t.id) }}">
-    <span>#{{ t.id }} · <b>{{ t.traveler_name }}</b> <small class="muted">{{ t.phone }}</small><br>
+    <span>#{{ t.id }} · <b>{{ t.traveler_name }}</b> <small class="muted">{{ t.email }}</small><br>
       <small>{{ m.route(t.from_code, t.to_code) }} · {{ t.depart_date|nice_date }} · {{ t.airline or '—' }} {{ t.flight_no or '' }}</small></span>
     <span class="muted small hide-sm">submitted {{ t.created_at[:16] }}</span>
     {{ m.badge(t.status) }}

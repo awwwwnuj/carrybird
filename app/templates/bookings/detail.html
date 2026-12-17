@@ -27,14 +27,12 @@
 
     <div class="parties">
       <div><small class="muted">Sender</small><b>{{ b.sender_name }}</b>
-        {% if shared or role == 'admin' %}<a href="tel:{{ b.sender_phone }}">{{ b.sender_phone }}</a>
-          <a href="https://wa.me/{{ b.sender_phone|replace('+','') }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}</div>
+        {% if shared or role == 'admin' %}{{ m.contact(b.sender_email, b.sender_phone) }}{% endif %}</div>
       <div><small class="muted">Traveller</small><b>{{ b.traveler_name }}</b>
-        {% if shared or role == 'admin' %}<a href="tel:{{ b.traveler_phone }}">{{ b.traveler_phone }}</a>
-          <a href="https://wa.me/{{ b.traveler_phone|replace('+','') }}" target="_blank" rel="noopener">WhatsApp</a>
+        {% if shared or role == 'admin' %}{{ m.contact(b.traveler_email, b.traveler_phone) }}
           {% if b.flight_no %}<span class="muted">Flight {{ b.flight_no }}</span>{% endif %}{% endif %}</div>
     </div>
-    {% if not shared and b.status == 'requested' %}<p class="muted small">🔒 Phone numbers are shared once the request is accepted.</p>{% endif %}
+    {% if not shared and b.status == 'requested' %}<p class="muted small">🔒 Contact details are shared once the request is accepted. Until then, use the messages below.</p>{% endif %}
 
     {% if role == 'sender' and b.status in ('accepted','picked_up') %}
       <div class="code-box"><span>Handover code</span><b>{{ b.handover_code }}</b>
