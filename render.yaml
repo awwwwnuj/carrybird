@@ -31,12 +31,12 @@ services:
         value: "0"
       - key: TRUST_PROXY
         value: "1"
+      - key: PLIVO_SRC
+        value: "12542617869"   # Plivo sender number +1 254 261 7869
       # Filled in by you in the dashboard (never committed):
       - key: ADMIN_PHONES
         sync: false
       - key: PLIVO_AUTH_ID
         sync: false
       - key: PLIVO_AUTH_TOKEN
-        sync: false
-      - key: PLIVO_SRC
         sync: false
